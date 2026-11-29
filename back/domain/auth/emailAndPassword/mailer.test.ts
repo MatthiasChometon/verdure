@@ -1,7 +1,8 @@
 import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BackgroundTasks } from '../../../infrastructure/background/service';
-import { AuthMailer, MAIL_TIMEOUT_MS } from './mailer';
+import { MAIL_TIMEOUT_MS } from './constants';
+import { AuthMailer } from './mailer';
 
 const neverSettles = (): Promise<never> => new Promise<never>(() => undefined);
 

@@ -9,3 +9,10 @@ export type RenderFn = (
   props: EmailProps,
   locale: string,
 ) => Promise<RenderedEmail>;
+
+export type Recipient = {
+  id: string;
+  email: string;
+  name: string;
+  locale: string;
+};

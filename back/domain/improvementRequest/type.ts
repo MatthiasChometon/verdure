@@ -30,3 +30,12 @@ export type NewImprovementRequest = Pick<
 export type RequestWithRequester = ImprovementRequestRecord & {
   requesterEmail: string | null;
 };
+
+export type IdeaNotice = {
+  to: string;
+  importance: ImprovementImportance;
+  message: string;
+  context: SuggestionContext;
+  requestedBy: string;
+  filedToday: number;
+};

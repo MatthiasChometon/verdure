@@ -6,7 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { type AxiosResponse, isAxiosError } from 'axios';
+import type { AxiosResponse } from 'axios';
 import { firstValueFrom, type Observable } from 'rxjs';
 import { GoogleProfile } from '../../user/type';
 import {
@@ -14,15 +14,14 @@ import {
   transientAxiosFailure,
 } from '../../../infrastructure/http/retry';
 import type { RetryOptions } from '../../../infrastructure/http/retry.type';
+import {
+  AUTHORIZE_URL,
+  TOKEN_URL,
+  UNAVAILABLE_MESSAGE,
+  USERINFO_URL,
+} from './constants';
+import { toHttpException } from './http-exception';
 import type { TokenResponse, UserinfoResponse } from './type';
-
-const AUTHORIZE_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
-const TOKEN_URL = 'https://oauth2.googleapis.com/token';
-const USERINFO_URL = 'https://openidconnect.googleapis.com/v1/userinfo';
-// A refusal that says "try again later" rather than "your code is wrong".
-const RETRYABLE = new Set([408, 429]);
-const UNAVAILABLE_MESSAGE =
-  'Google could not be reached. Try again in a moment.';
 
 @Injectable()
 export class GoogleOAuth {
@@ -114,7 +113,7 @@ export class GoogleOAuth {
         : await send();
       return data;
     } catch (error) {
-      throw this.toHttpException(error, failureMessage);
+      throw toHttpException(error, failureMessage, this.logger);
     }
   }
 
@@ -125,31 +124,5 @@ export class GoogleOAuth {
       throw new ServiceUnavailableException(UNAVAILABLE_MESSAGE);
     }
     return data.access_token;
-  }
-
-  // Google refusing the request (4xx other than 408 and 429) means the code or
-  // token is bad: 401. Google failing (5xx), timing out (408), rate limiting
-  // (429) or being unreachable is not the caller's fault: 503, logged with the
-  // status or code only (never the URL, which can carry the authorisation
-  // code). Anything that is not an HTTP failure is a bug: logged with its cause
-  // and rethrown as it was.
-  private toHttpException(error: unknown, message: string): Error {
-    if (!isAxiosError(error)) {
-      this.logger.error(
-        message,
-        error instanceof Error ? error.stack : String(error),
-      );
-      return error instanceof Error
-        ? error
-        : new Error(message, { cause: error });
-    }
-    const status = error.response?.status;
-    if (status !== undefined && !RETRYABLE.has(status) && status < 500) {
-      return new UnauthorizedException(message);
-    }
-    this.logger.warn(
-      `Google unreachable or failing: ${status ?? error.code ?? 'unknown'}`,
-    );
-    return new ServiceUnavailableException(UNAVAILABLE_MESSAGE);
   }
 }

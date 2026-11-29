@@ -1,24 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { MailMessage } from '../../infrastructure/mail/type';
 import { renderNotice } from '../adminNotice/notice-email';
-import { BugSeverity } from './enum';
-import type { ReportContext } from './type';
-
-const SEVERITY_LABEL: Record<BugSeverity, string> = {
-  [BugSeverity.BLOCKING]: 'Bloquant',
-  [BugSeverity.ANNOYING]: 'Gênant',
-  [BugSeverity.COSMETIC]: 'Cosmétique',
-};
-
-export type BugNotice = {
-  to: string;
-  severity: BugSeverity;
-  message: string;
-  context: ReportContext;
-  reportedBy: string;
-  filedToday: number;
-  hasScreenshot: boolean;
-};
+import { SEVERITY_LABEL } from './constants';
+import type { BugNotice } from './type';
 
 @Injectable()
 export class BugReportEmailRenderer {

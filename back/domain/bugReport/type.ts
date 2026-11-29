@@ -34,3 +34,13 @@ export type ReportWithReporter = BugReportRecord & {
   reporterEmail: string | null;
   reporterBlocked: boolean;
 };
+
+export type BugNotice = {
+  to: string;
+  severity: BugSeverity;
+  message: string;
+  context: ReportContext;
+  reportedBy: string;
+  filedToday: number;
+  hasScreenshot: boolean;
+};

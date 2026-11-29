@@ -2,19 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { BackgroundTasks } from '../../../infrastructure/background/service';
 import { MailService } from '../../../infrastructure/mail/service';
+import { MAIL_TIMEOUT_MS, RESET_TTL, VERIFICATION_TTL } from './constants';
 import { EmailRenderer } from './email-renderer';
 import { AuthTokenRepository } from './token-repository';
-
-const VERIFICATION_TTL = 24 * 60 * 60;
-const RESET_TTL = 60 * 60;
-export const MAIL_TIMEOUT_MS = 15_000;
-
-export type Recipient = {
-  id: string;
-  email: string;
-  name: string;
-  locale: string;
-};
+import type { EmailName, Recipient } from './type';
 
 // Sends the account e-mails (verification, reset) after the request has
 // answered: the account row exists either way, a failing or slow SMTP server
@@ -56,7 +47,7 @@ export class AuthMailer {
 
   private async deliver(
     to: Recipient,
-    template: 'verification' | 'passwordReset' | 'passwordResetGoogle',
+    template: EmailName,
     path: string,
   ): Promise<void> {
     const url = `${this.config.getOrThrow<string>('FRONT_URL')}${path}`;
