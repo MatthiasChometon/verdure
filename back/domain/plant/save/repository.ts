@@ -11,6 +11,12 @@ import { PlantMapper } from '../mapper';
 import { plant } from '../schema';
 import { PlantEmbeddingWriter } from './embedding-writer';
 import { CreatePlantInput, UpdatePlantInput } from './input';
+import {
+  toEmbeddingRequest,
+  toInsertValues,
+  toNewPlantRow,
+  toUpdateValues,
+} from './mapper';
 
 @Injectable()
 export class SaveRepository {
@@ -22,45 +28,21 @@ export class SaveRepository {
   ) {}
 
   async create(userId: string, input: CreatePlantInput): Promise<Plant> {
-    const description = input.description ?? null;
     const created = insertedRow(
       await this.database
         .insert(plant)
-        .values({
-          userId,
-          name: input.name,
-          species: input.species,
-          description,
-          imageKey: input.imageKey ?? null,
-          wateringIntervalSummerDays: input.wateringIntervalSummerDays ?? null,
-          wateringIntervalWinterDays: input.wateringIntervalWinterDays ?? null,
-          embedding: null,
-        })
+        .values(toInsertValues(userId, input))
         .returning(),
     );
     // Embed in the background — the save returns immediately.
-    this.embeddingWriter.schedule({
-      plantId: created.id,
-      userId,
-      name: input.name,
-      species: input.species,
-      description: description ?? undefined,
-    });
-    // A brand-new plant has no watering event yet.
-    return this.plantMapper.toPlant({
-      id: created.id,
-      name: created.name,
-      species: created.species,
-      description: created.description,
-      imageKey: created.imageKey,
-      wateringIntervalSummerDays: created.wateringIntervalSummerDays,
-      wateringIntervalWinterDays: created.wateringIntervalWinterDays,
-      lastWateredOn: null,
-    });
+    this.embeddingWriter.schedule(
+      toEmbeddingRequest(created.id, userId, input),
+    );
+    return this.plantMapper.toPlant(toNewPlantRow(created));
   }
 
   async update(userId: string, input: UpdatePlantInput): Promise<Plant> {
-    const values = this.buildUpdateValues(input);
+    const values = toUpdateValues(input);
     const [updated] = await this.database
       .update(plant)
       .set(values)
@@ -70,13 +52,7 @@ export class SaveRepository {
       throw new NotFoundException('Plant not found.');
     }
     // Re-embed in the background — the update returns immediately.
-    this.embeddingWriter.schedule({
-      plantId: input.id,
-      userId,
-      name: input.name,
-      species: input.species,
-      description: input.description ?? undefined,
-    });
+    this.embeddingWriter.schedule(toEmbeddingRequest(input.id, userId, input));
     // The row select needs the joined lastWateredOn, which `returning()` above
     // cannot provide — a second read is the simplest way to get it.
     const result = await this.findById(userId, input.id);
@@ -84,28 +60,6 @@ export class SaveRepository {
       throw new NotFoundException('Plant not found.');
     }
     return result;
-  }
-
-  // Watering intervals follow the null-vs-undefined convention: null disables tracking
-  // for that season, undefined leaves it as-is.
-  private buildUpdateValues(
-    input: UpdatePlantInput,
-  ): Partial<typeof plant.$inferInsert> {
-    const values: Partial<typeof plant.$inferInsert> = {
-      name: input.name,
-      species: input.species,
-      description: input.description ?? null,
-    };
-    if (input.imageKey !== null && input.imageKey !== undefined) {
-      values.imageKey = input.imageKey;
-    }
-    if (input.wateringIntervalSummerDays !== undefined) {
-      values.wateringIntervalSummerDays = input.wateringIntervalSummerDays;
-    }
-    if (input.wateringIntervalWinterDays !== undefined) {
-      values.wateringIntervalWinterDays = input.wateringIntervalWinterDays;
-    }
-    return values;
   }
 
   async delete(

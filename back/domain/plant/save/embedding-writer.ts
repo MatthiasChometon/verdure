@@ -6,11 +6,9 @@ import {
 } from '../../../infrastructure/database/token';
 import { BackgroundTasks } from '../../../infrastructure/background/service';
 import { AiService } from '../../../infrastructure/ai/service';
-import {
-  embeddingTextOf,
-  type PlantEmbeddingRequest,
-  SemanticEmbeddingService,
-} from '../../aiWorker/embedding/service';
+import { embeddingTextOf } from '../../aiWorker/embedding/embedding-text';
+import { SemanticEmbeddingService } from '../../aiWorker/embedding/service';
+import type { PlantEmbeddingRequest } from '../../aiWorker/embedding/type';
 import { plant } from '../schema';
 
 const EMBEDDING_TIMEOUT_MS = 60_000;
