@@ -15,7 +15,7 @@ import { SharedQuotaRepository } from '../quota/repository';
 import { RecognitionJobRepository } from './repository';
 import { WorkerTokenRepository } from '../token/repository';
 import { FailReason } from './enum';
-import { SkipTimeout } from '../../../infrastructure/http/request-timeout.interceptor';
+import { SkipTimeout } from '../../../infrastructure/http/skip-timeout.decorator';
 
 type CloudOutcome = { species?: string; reason?: FailReason };
 

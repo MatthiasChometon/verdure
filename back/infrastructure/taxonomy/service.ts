@@ -1,11 +1,8 @@
 import { HttpService } from '@nestjs/axios';
 import { Injectable, Logger } from '@nestjs/common';
 import { firstValueFrom } from 'rxjs';
-import {
-  retryTransient,
-  type RetryOptions,
-  transientAxiosFailure,
-} from '../http/retry';
+import { retryTransient, transientAxiosFailure } from '../http/retry';
+import type { RetryOptions } from '../http/retry.type';
 import { GbifSearchResponse, GbifSuggestion, SpeciesMatch } from './type';
 
 // GBIF_URL only exists so the load replica can stand a stub in for the third party.

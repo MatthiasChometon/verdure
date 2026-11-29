@@ -1,7 +1,6 @@
 import {
   ArgumentsHost,
   Catch,
-  ConflictException,
   ExceptionFilter,
   HttpException,
   InternalServerErrorException,
@@ -10,74 +9,14 @@ import {
 import { HttpAdapterHost } from '@nestjs/core';
 import { GqlArgumentsHost } from '@nestjs/graphql';
 import { GraphQLError } from 'graphql';
-import postgres from 'postgres';
+import {
+  bodyOf,
+  clientErrorFrom,
+  codeOfGraphqlError,
+  conflictFrom,
+  statusOfGraphqlError,
+} from './error-mapping';
 import { codeOfStatus } from './graphql-error';
-
-const codeOfGraphqlError = (error: GraphQLError): string =>
-  typeof error.extensions.code === 'string'
-    ? error.extensions.code
-    : 'INTERNAL_SERVER_ERROR';
-
-const statusOfGraphqlError = (error: GraphQLError): number | undefined => {
-  const { http } = error.extensions as { http?: { status?: unknown } };
-  return typeof http?.status === 'number' ? http.status : undefined;
-};
-
-const UNIQUE_VIOLATION = '23505';
-const FOREIGN_KEY_VIOLATION = '23503';
-const MAX_CAUSE_DEPTH = 5;
-
-// The driver error sits under the ORM's own wrapper, as `cause`.
-const sqlStateOf = (error: unknown): string | undefined => {
-  let current = error;
-  for (
-    let depth = 0;
-    depth < MAX_CAUSE_DEPTH && current instanceof Error;
-    depth += 1
-  ) {
-    if (current instanceof postgres.PostgresError) return current.code;
-    current = current.cause;
-  }
-  return undefined;
-};
-
-const conflictFrom = (exception: unknown): ConflictException | undefined => {
-  const state = sqlStateOf(exception);
-  if (state !== UNIQUE_VIOLATION && state !== FOREIGN_KEY_VIOLATION) {
-    return undefined;
-  }
-
-  return new ConflictException('The request conflicts with existing data.');
-};
-
-// Fastify's own errors (body over the limit, broken JSON, unsupported media
-// type, upload over the cap) are not HttpExceptions but carry the status to
-// answer with. They are the caller's mistake, not a crash: answered as such and
-// not logged as an error.
-const clientErrorFrom = (exception: unknown): HttpException | undefined => {
-  if (!(exception instanceof Error) || !('statusCode' in exception)) {
-    return undefined;
-  }
-  const { statusCode } = exception;
-  if (typeof statusCode !== 'number' || statusCode < 400 || statusCode >= 500) {
-    return undefined;
-  }
-
-  // Fastify's own code (FST_ERR_...) stays in the body for the caller.
-  const code = 'code' in exception ? String(exception.code) : undefined;
-
-  return new HttpException(
-    { statusCode, message: exception.message, code },
-    statusCode,
-  );
-};
-
-const bodyOf = (failure: HttpException): object => {
-  const response = failure.getResponse();
-  return typeof response === 'string'
-    ? { statusCode: failure.getStatus(), message: response }
-    : response;
-};
 
 // The one place an error becomes an answer, for REST and GraphQL alike. What a
 // caller may read is decided here: an expected failure (HttpException) goes out

@@ -3,7 +3,7 @@ import type { FastifyRequest } from 'fastify';
 import { FileStorageService } from '../../../infrastructure/file-storage/service';
 import { ImageUpload } from '../../../infrastructure/http/image-upload';
 import { AuthGuard } from '../../auth/currentUser/guard';
-import { SkipTimeout } from '../../../infrastructure/http/request-timeout.interceptor';
+import { SkipTimeout } from '../../../infrastructure/http/skip-timeout.decorator';
 
 // Uploaded before the report is sent; returns the storage key the report carries.
 @Controller('uploads')
