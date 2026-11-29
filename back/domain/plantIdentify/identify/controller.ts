@@ -4,7 +4,7 @@ import { ImageUpload } from '../../../infrastructure/http/image-upload';
 import { IdentificationService } from '../../../infrastructure/identification/service';
 import { AuthGuard } from '../../auth/currentUser/guard';
 import { SpeciesReconciler } from '../../species/reconciler';
-import { SkipTimeout } from '../../../infrastructure/http/request-timeout.interceptor';
+import { SkipTimeout } from '../../../infrastructure/http/skip-timeout.decorator';
 
 @Controller('uploads')
 // Exempt from the global request timeout: a 408 would not stop the work, and

@@ -27,7 +27,7 @@ import {
   SubmitEmbeddingInput,
   SubmitResultInput,
 } from './input';
-import { SkipTimeout } from '../../../infrastructure/http/request-timeout.interceptor';
+import { SkipTimeout } from '../../../infrastructure/http/skip-timeout.decorator';
 import { RecognitionJobRepository } from './repository';
 import { StaleJobSweeper } from './stale-sweeper';
 import type { NextJob } from './type';

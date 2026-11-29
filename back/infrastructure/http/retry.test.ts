@@ -6,8 +6,8 @@ import {
   retryAfterMs,
   retryTransient,
   transientAxiosFailure,
-  type Transient,
 } from './retry';
+import type { Transient } from './retry.type';
 
 const always = (): Transient => ({});
 const never = (): undefined => undefined;
