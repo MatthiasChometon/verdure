@@ -11,11 +11,8 @@ import { WateringRepository } from '../watering/repository';
 import { PushSubscriptionRepository } from '../pushSubscription/repository';
 import { UserRepository } from '../user/repository';
 import { CareReminderMessage } from './care-message';
+import { USERS_PER_BATCH } from './constants';
 import { ReminderMessage } from './message';
-
-// Users are reminded a batch at a time: every one of them costs several queries
-// and pushes, and all at once would drain the connection pool for the whole app.
-const USERS_PER_BATCH = 20;
 
 // Orchestrates the daily reminder: notifies every subscribed device of what's
 // due, pruning gone subscriptions. Due-decisions stay pure (Watering/CareDueService).

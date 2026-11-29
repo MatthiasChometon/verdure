@@ -7,7 +7,8 @@ import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { AxiosError, type AxiosResponse } from 'axios';
 import { of, throwError } from 'rxjs';
-import { GOOGLE_TIMEOUT_MS, googleHttpModule } from './http';
+import { GOOGLE_TIMEOUT_MS } from './constants';
+import { googleHttpModule } from './http';
 import { GoogleOAuth } from './service';
 import type { UserinfoResponse } from './type';
 

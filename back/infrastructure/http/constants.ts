@@ -31,3 +31,7 @@ export const RETRY_DEFAULTS = {
   baseDelayMs: 200,
   maxDelayMs: 2000,
 } as const;
+
+// 20 requests per minute per client.
+export const THROTTLE_TTL_MS = 60_000;
+export const THROTTLE_LIMIT = 20;

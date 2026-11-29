@@ -3,19 +3,21 @@ import { Injectable, Logger } from '@nestjs/common';
 import { firstValueFrom } from 'rxjs';
 import { retryTransient, transientAxiosFailure } from '../http/retry';
 import type { RetryOptions } from '../http/retry.type';
+import {
+  GBIF_URL,
+  PLANTAE_KEY,
+  SEARCH_RETRY,
+  SUGGEST_FETCH_LIMIT,
+  SUGGEST_MIN_QUERY_LENGTH,
+  SWEEP_CONCURRENCY,
+  SWEEP_PAGE,
+} from './constants';
+import {
+  plantMatchesOf,
+  stripDiacritics,
+  uniqueMatchesOf,
+} from './species-match';
 import { GbifSearchResponse, GbifSuggestion, SpeciesMatch } from './type';
-
-// GBIF_URL only exists so the load replica can stand a stub in for the third party.
-const GBIF = process.env.GBIF_URL ?? 'https://api.gbif.org/v1';
-const PLANTAE_KEY = 6;
-const SWEEP_PAGE = 1000;
-const SWEEP_CONCURRENCY = 8;
-// A sweep makes thousands of calls over minutes: a few patient attempts each.
-const SEARCH_RETRY: Partial<RetryOptions> = {
-  maxAttempts: 5,
-  baseDelayMs: 1000,
-  maxDelayMs: 8000,
-};
 
 @Injectable()
 export class TaxonomyService {
@@ -30,40 +32,21 @@ export class TaxonomyService {
   // full-text) but spans every kingdom, so we keep only plants.
   async suggest(search: string): Promise<SpeciesMatch[]> {
     const query = search.trim();
-    if (query.length < 2) {
+    if (query.length < SUGGEST_MIN_QUERY_LENGTH) {
       return [];
     }
 
-    // Scientific names are unaccented Latin, so strip diacritics: a French user
-    // typing "Rafflésia" still matches "Rafflesia".
-    const normalised = query.normalize('NFD').replace(/\p{Diacritic}/gu, '');
-
     try {
       const { data } = await firstValueFrom(
-        this.http.get<GbifSuggestion[]>(`${GBIF}/species/suggest`, {
-          params: { q: normalised, rank: 'SPECIES', limit: '20' },
+        this.http.get<GbifSuggestion[]>(`${GBIF_URL}/species/suggest`, {
+          params: {
+            q: stripDiacritics(query),
+            rank: 'SPECIES',
+            limit: SUGGEST_FETCH_LIMIT,
+          },
         }),
       );
-      const seen = new Set<string>();
-      const matches: SpeciesMatch[] = [];
-      for (const entry of data) {
-        const name = entry.canonicalName ?? entry.scientificName;
-        if (
-          entry.kingdom !== 'Plantae' ||
-          entry.key === undefined ||
-          name === undefined ||
-          name === '' ||
-          seen.has(name)
-        ) {
-          continue;
-        }
-        seen.add(name);
-        matches.push({ key: entry.key, name });
-        if (matches.length >= 10) {
-          break;
-        }
-      }
-      return matches;
+      return plantMatchesOf(data);
     } catch (error) {
       this.logger.warn(
         `Species suggest failed for "${query}": ${String(error)}`,
@@ -99,7 +82,7 @@ export class TaxonomyService {
     const { data } = await retryTransient(
       () =>
         firstValueFrom(
-          this.http.get<GbifSearchResponse>(`${GBIF}/species/search`, {
+          this.http.get<GbifSearchResponse>(`${GBIF_URL}/species/search`, {
             params,
           }),
         ),
@@ -139,16 +122,9 @@ export class TaxonomyService {
         offset: String(offset),
       });
 
-      // Dedupe by name within the batch: a single upsert cannot touch a row twice.
-      const byName = new Map<string, SpeciesMatch>();
-      for (const result of page.results) {
-        const name = result.canonicalName;
-        if (name !== undefined && name !== '' && !byName.has(name)) {
-          byName.set(name, { key: result.key, name });
-        }
-      }
-      if (byName.size > 0) {
-        await onBatch([...byName.values()]);
+      const matches = uniqueMatchesOf(page.results);
+      if (matches.length > 0) {
+        await onBatch(matches);
       }
 
       if (page.endOfRecords) {

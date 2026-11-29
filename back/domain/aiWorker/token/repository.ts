@@ -5,13 +5,10 @@ import {
   DATABASE,
   type Database,
 } from '../../../infrastructure/database/token';
+import { ONLINE_WINDOW_SECONDS } from './constants';
 import { IssuedWorkerToken, WorkerToken } from './model';
 import { workerToken } from './schema';
 import { WorkerTokenService } from './service';
-
-// FALLBACK only, for an unclean drop (PC sleeping) — a clean drop is caught immediately
-// via the long-poll's connection close (see markOffline / the worker channel).
-const ONLINE_WINDOW_SECONDS = 40;
 
 @Injectable()
 export class WorkerTokenRepository {
