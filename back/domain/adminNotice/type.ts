@@ -12,3 +12,12 @@ export type AnnounceOptions = {
   /** The cap silenced this round: the record itself was still saved. */
   onSkipped: (filedToday: number) => void;
 };
+
+export type NoticeRow = readonly [label: string, value: string];
+
+export type Notice = {
+  to: string;
+  subject: string;
+  message: string;
+  rows: NoticeRow[];
+};

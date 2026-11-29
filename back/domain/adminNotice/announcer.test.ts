@@ -10,7 +10,8 @@ import {
 } from 'vitest';
 import type { MailMessage } from '../../infrastructure/mail/type';
 import { BackgroundTasks } from '../../infrastructure/background/service';
-import { ANNOUNCE_TIMEOUT_MS, AdminAnnouncer } from './announcer';
+import { AdminAnnouncer } from './announcer';
+import { ANNOUNCE_TIMEOUT_MS } from './constants';
 import type { AnnounceOptions } from './type';
 
 // The mail server is the only boundary replaced.
