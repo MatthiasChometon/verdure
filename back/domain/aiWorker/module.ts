@@ -10,6 +10,8 @@ import { DiagnosisJobRepository } from './diagnosis/repository';
 import { DiagnosisResolver } from './diagnosis/resolver';
 import { SemanticEmbeddingService } from './embedding/service';
 import { SharedQuotaRepository } from './quota/repository';
+import { CloudIdentificationService } from './job/cloud-identification.service';
+import { RecognitionJobOutcomeRepository } from './job/outcome.repository';
 import { RecognitionRequestController } from './job/request.controller';
 import { RecognitionJobRepository } from './job/repository';
 import { RecognitionJobResolver } from './job/resolver';
@@ -47,6 +49,8 @@ import { WorkerTokenService } from './token/service';
     WorkerTokenResolver,
     WorkerGuard,
     RecognitionJobRepository,
+    RecognitionJobOutcomeRepository,
+    CloudIdentificationService,
     RecognitionJobResolver,
     StaleJobSweeper,
     DiagnosisJobRepository,

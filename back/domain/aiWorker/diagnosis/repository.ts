@@ -6,7 +6,8 @@ import {
   type Database,
 } from '../../../infrastructure/database/token';
 import { plant } from '../../plant/schema';
-import { ACTIVE_STATUSES, JobKind, RecognitionStatus } from '../job/enum';
+import { ACTIVE_STATUSES } from '../job/constants';
+import { JobKind, RecognitionStatus } from '../job/enum';
 import { recognitionJob } from '../job/schema';
 import { DiagnosisJob } from './model';
 

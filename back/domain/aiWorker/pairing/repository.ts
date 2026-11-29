@@ -4,19 +4,12 @@ import {
   DATABASE,
   type Database,
 } from '../../../infrastructure/database/token';
+import { PAIRING_TTL_MS } from './constants';
 import { PairingStatus } from './enum';
 import { PairingRequest } from './model';
 import { WorkerPairingService } from './service';
 import { workerPairing } from './schema';
-
-const TTL_MS = 10 * 60 * 1000;
-
-export type PairingPoll =
-  | { status: typeof PairingStatus.PENDING }
-  | { status: typeof PairingStatus.APPROVED; token: string | null }
-  | { status: typeof PairingStatus.DENIED }
-  // Never stored: derived from `expiresAt` (or an unknown secret) at poll time.
-  | { status: 'expired' };
+import type { PairingPoll } from './type';
 
 @Injectable()
 export class WorkerPairingRepository {
@@ -31,7 +24,7 @@ export class WorkerPairingRepository {
   ): Promise<{ code: string; secret: string; expiresAt: Date }> {
     const code = this.pairing.generateCode();
     const { plain, hash } = this.pairing.generateSecret();
-    const expiresAt = new Date(Date.now() + TTL_MS);
+    const expiresAt = new Date(Date.now() + PAIRING_TTL_MS);
     await this.database.insert(workerPairing).values({
       code,
       secretHash: hash,
