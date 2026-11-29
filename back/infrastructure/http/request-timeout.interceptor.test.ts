@@ -7,10 +7,8 @@ import { lastValueFrom, NEVER, of, throwError, timer } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { Reflector } from '@nestjs/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  REQUEST_TIMEOUT_MS,
-  RequestTimeoutInterceptor,
-} from './request-timeout.interceptor';
+import { REQUEST_TIMEOUT_MS } from './constants';
+import { RequestTimeoutInterceptor } from './request-timeout.interceptor';
 
 const contextOf = (
   options: { skip?: boolean; operation?: string } = {},

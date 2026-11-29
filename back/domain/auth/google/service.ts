@@ -11,9 +11,9 @@ import { firstValueFrom, type Observable } from 'rxjs';
 import { GoogleProfile } from '../../user/type';
 import {
   retryTransient,
-  type RetryOptions,
   transientAxiosFailure,
 } from '../../../infrastructure/http/retry';
+import type { RetryOptions } from '../../../infrastructure/http/retry.type';
 import type { TokenResponse, UserinfoResponse } from './type';
 
 const AUTHORIZE_URL = 'https://accounts.google.com/o/oauth2/v2/auth';

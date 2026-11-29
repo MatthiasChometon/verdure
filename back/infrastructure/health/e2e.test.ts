@@ -3,7 +3,7 @@ import { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DatabaseInfrastructureModule } from '../database/module';
-import { createAdapter } from '../http/setup';
+import { createAdapter } from '../http/adapter';
 import { HealthInfrastructureModule } from './module';
 
 describe('health endpoints (e2e)', () => {

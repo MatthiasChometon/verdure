@@ -4,7 +4,6 @@ import {
   Injectable,
   NestInterceptor,
   RequestTimeoutException,
-  SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { GqlExecutionContext } from '@nestjs/graphql';
@@ -15,21 +14,7 @@ import {
   timeout,
   TimeoutError,
 } from 'rxjs';
-
-// Neither Fastify nor Node bounds how long a handler may run: `requestTimeout`
-// only covers receiving the request, and the connection timeout is off. A stuck
-// query or a slow photograph conversion would hold the request until the proxy
-// gave up. Generous for the slowest honest route (an 8 MB photograph), short
-// enough to free the request before the host's own deadline.
-export const REQUEST_TIMEOUT_MS = 30_000;
-
-const SKIP_TIMEOUT = 'skipRequestTimeout';
-
-/** For a route whose work is not safe to answer 408 to while it carries on: the
- *  caller would resend and the first attempt would still commit (a photograph
- *  upload). Such a route is bounded by its own limits instead. */
-export const SkipTimeout = (): MethodDecorator & ClassDecorator =>
-  SetMetadata(SKIP_TIMEOUT, true);
+import { REQUEST_TIMEOUT_MS, SKIP_TIMEOUT_KEY } from './constants';
 
 // Not cancelled: a promise cannot be, so on a timeout the handler keeps running
 // and only the caller is answered and stops waiting. That is why a route that
@@ -57,7 +42,7 @@ export class RequestTimeoutInterceptor implements NestInterceptor {
   // A subscription is meant to outlive any deadline.
   private isExempt(context: ExecutionContext): boolean {
     if (
-      this.reflector.getAllAndOverride<boolean | undefined>(SKIP_TIMEOUT, [
+      this.reflector.getAllAndOverride<boolean | undefined>(SKIP_TIMEOUT_KEY, [
         context.getHandler(),
         context.getClass(),
       ]) === true

@@ -1,40 +1,15 @@
 import { isAxiosError } from 'axios';
-
-// Not shared with the front's backoff helper (`front/infrastructure/api/utils`)
-// on purpose: the back is its own deployable with no shared package, and the
-// copy is ~20 lines.
-export type RetryOptions = {
-  /** Attempts in total, the first one included. */
-  maxAttempts: number;
-  /** Ceiling of the first retry's wait; doubles with each attempt. */
-  baseDelayMs: number;
-  /** No wait ever exceeds it, and a server asking for longer is not waited for. */
-  maxDelayMs: number;
-  /** Injected so a test can pin the jitter. */
-  random: () => number;
-  /** Injected so a test does not wait. */
-  sleep: (ms: number) => Promise<void>;
-};
-
-/** What a caller says about a failure it wants retried. */
-export type Transient = { retryAfterMs?: number | undefined };
+import { RETRY_DEFAULTS, TRANSIENT_STATUSES } from './constants';
+import type { RetryOptions, Transient } from './retry.type';
 
 const DEFAULTS: RetryOptions = {
-  maxAttempts: 3,
-  baseDelayMs: 200,
-  maxDelayMs: 2000,
+  ...RETRY_DEFAULTS,
   random: Math.random,
   sleep: (ms: number): Promise<void> =>
     new Promise((resolve): void => {
       setTimeout(resolve, ms);
     }),
 };
-
-// What a server answers when it is overloaded or asks to come back later, and
-// nothing else: a 500 is a bug that will answer the same again, a 4xx a refusal.
-const TRANSIENT_STATUSES: ReadonlySet<number> = new Set([
-  408, 429, 502, 503, 504,
-]);
 
 export const isTransientStatus = (status: number): boolean =>
   TRANSIENT_STATUSES.has(status);

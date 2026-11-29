@@ -2,12 +2,10 @@ import { ConfigService } from '@nestjs/config';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_PORT,
-  listenPort,
-  positiveIntegerSetting,
   MIN_JWT_SECRET_LENGTH,
   PLACEHOLDER_JWT_SECRET,
-  validateEnvironment,
-} from './env';
+} from './constants';
+import { listenPort, positiveIntegerSetting, validateEnvironment } from './env';
 
 const valid = {
   DATABASE_URL: 'postgres://verdure@localhost/verdure',

@@ -3,7 +3,8 @@ import { Test } from '@nestjs/testing';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { AppModule } from '../../app.module';
 import { DATABASE, type Database } from '../database/token';
-import { configureApp, createAdapter } from '../http/setup';
+import { createAdapter } from '../http/adapter';
+import { configureApp } from '../http/setup';
 
 // A provider replaced by a stand-in: only the real boundaries (an external API,
 // the object store) are ever replaced, never our own services.
