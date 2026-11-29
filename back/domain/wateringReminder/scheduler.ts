@@ -8,14 +8,13 @@ import { ConfigService } from '@nestjs/config';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { CronJob } from 'cron';
 import { BackgroundTasks } from '../../infrastructure/background/service';
+import {
+  DEFAULT_REMINDER_HOUR,
+  DEFAULT_REMINDER_TIMEZONE,
+  REMINDER_JOB_NAME,
+  REMINDER_TIMEOUT_MS,
+} from './constants';
 import { WateringReminderService } from './reminder.service';
-
-const JOB_NAME = 'watering-reminders';
-const DEFAULT_HOUR = 8;
-const DEFAULT_TIMEZONE = 'Europe/Paris';
-// A round that outlives this is logged as failed, but stays "running" (and so
-// blocks the next tick) until it really ends.
-export const REMINDER_TIMEOUT_MS = 30 * 60 * 1000;
 
 // Daily job at REMINDER_HOUR/REMINDER_TIMEZONE (cron handles DST). The settings
 // are validated at boot (infrastructure/config/env.ts).
@@ -43,14 +42,14 @@ export class WateringReminderScheduler
       return;
     }
     const timeZone = this.timeZone();
-    const hour = Number(this.setting('REMINDER_HOUR') ?? DEFAULT_HOUR);
+    const hour = Number(this.setting('REMINDER_HOUR') ?? DEFAULT_REMINDER_HOUR);
     const job = CronJob.from({
       cronTime: `0 ${hour} * * *`,
       onTick: () => this.tick(),
       timeZone,
       start: true,
     });
-    this.registry.addCronJob(JOB_NAME, job);
+    this.registry.addCronJob(REMINDER_JOB_NAME, job);
     this.logger.log(
       `Watering reminders scheduled daily at ${hour}:00 ${timeZone}.`,
     );
@@ -59,8 +58,8 @@ export class WateringReminderScheduler
   // No new round may start while the app is closing; a running one is drained
   // by the database module before the pool ends.
   onModuleDestroy(): void {
-    if (this.registry.doesExist('cron', JOB_NAME)) {
-      this.registry.deleteCronJob(JOB_NAME);
+    if (this.registry.doesExist('cron', REMINDER_JOB_NAME)) {
+      this.registry.deleteCronJob(REMINDER_JOB_NAME);
     }
   }
 
@@ -98,7 +97,7 @@ export class WateringReminderScheduler
   }
 
   private timeZone(): string {
-    return this.setting('REMINDER_TIMEZONE') ?? DEFAULT_TIMEZONE;
+    return this.setting('REMINDER_TIMEZONE') ?? DEFAULT_REMINDER_TIMEZONE;
   }
 
   // Today's date (YYYY-MM-DD) in the given zone — en-CA formats exactly so.

@@ -1,13 +1,5 @@
 import type { MailMessage } from '../../infrastructure/mail/type';
-
-export type NoticeRow = readonly [label: string, value: string];
-
-export type Notice = {
-  to: string;
-  subject: string;
-  message: string;
-  rows: NoticeRow[];
-};
+import type { Notice, NoticeRow } from './type';
 
 // Every interpolated value comes from a person, so it is escaped: an email
 // client renders the same HTML a browser does.

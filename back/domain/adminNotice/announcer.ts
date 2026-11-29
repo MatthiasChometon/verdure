@@ -1,16 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { BackgroundTasks } from '../../infrastructure/background/service';
 import { MailService } from '../../infrastructure/mail/service';
+import {
+  ANNOUNCE_TIMEOUT_MS,
+  DAY_MS,
+  HOUR_MS,
+  NOTICES_PER_DAY,
+  NOTICES_PER_HOUR,
+} from './constants';
 import type { AnnounceOptions } from './type';
-
-const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
-export const ANNOUNCE_TIMEOUT_MS = 15_000;
-
-// Caps only the emails sent, never what is saved (the row is kept either way).
-// Shared rhythm for every slice announcing to admins; wording stays with the caller.
-const NOTICES_PER_HOUR = 3;
-const NOTICES_PER_DAY = 10;
 
 // Announces after the request has answered: the report is saved either way, so
 // a slow SMTP server or a failing count never delays or fails it. A failure is
