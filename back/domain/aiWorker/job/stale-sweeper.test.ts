@@ -1,15 +1,15 @@
 import { ConfigService } from '@nestjs/config';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FileStorageService } from '../../../infrastructure/file-storage/service';
-import type { RecognitionJobRepository } from './repository';
+import type { RecognitionJobOutcomeRepository } from './outcome.repository';
 import { StaleJobSweeper } from './stale-sweeper';
 
-const failStale = vi.fn<RecognitionJobRepository['failStale']>();
+const failStale = vi.fn<RecognitionJobOutcomeRepository['failStale']>();
 const remove = vi.fn<FileStorageService['remove']>();
 
 const sweeperWith = (settings: Record<string, string> = {}): StaleJobSweeper =>
   new StaleJobSweeper(
-    { failStale } as unknown as RecognitionJobRepository,
+    { failStale } as unknown as RecognitionJobOutcomeRepository,
     { remove } as unknown as FileStorageService,
     new ConfigService(settings),
   );

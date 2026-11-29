@@ -1,7 +1,5 @@
 import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
-
-// A hostname is at most 253 characters; the worker sends its own as the label.
-const LABEL_MAX_LENGTH = 255;
+import { LABEL_MAX_LENGTH } from './constants';
 
 export class StartPairingInput {
   @IsOptional()

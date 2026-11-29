@@ -2,7 +2,8 @@ import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { PollPairingInput, StartPairingInput } from './input';
-import { PairingPoll, WorkerPairingRepository } from './repository';
+import { WorkerPairingRepository } from './repository';
+import type { PairingPoll } from './type';
 
 // Unauthenticated by design (a fresh worker has no token yet); `poll` is safe since it
 // only ever reveals data to whoever holds the unguessable secret.

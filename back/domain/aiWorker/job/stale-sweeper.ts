@@ -7,14 +7,8 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { positiveIntegerSetting } from '../../../infrastructure/config/env';
 import { FileStorageService } from '../../../infrastructure/file-storage/service';
-import { RecognitionJobRepository } from './repository';
-
-// The worker gives a job 400 s at most (ai/worker/app.py) and retries its report for a
-// little longer: a job still `processing` after this long lost its worker (killed, or
-// the back was unreachable after the retries). With several workers for one user this
-// threshold is what protects a job another worker is still running.
-const DEFAULT_STALE_MS = 15 * 60_000;
-const SWEEP_EVERY_MS = 5 * 60_000;
+import { STALE_JOBS } from './constants';
+import { RecognitionJobOutcomeRepository } from './outcome.repository';
 
 // Fails the jobs whose result never arrived, so the app stops showing "analysing…" for
 // good. It runs at start-up, then every few minutes while the process lives (no external
@@ -33,14 +27,14 @@ export class StaleJobSweeper
   private running: Promise<void> | undefined;
 
   constructor(
-    private readonly jobs: RecognitionJobRepository,
+    private readonly jobs: RecognitionJobOutcomeRepository,
     private readonly storage: FileStorageService,
     config: ConfigService,
   ) {
     this.staleMs = positiveIntegerSetting(
       config,
       'AI_JOB_STALE_MS',
-      DEFAULT_STALE_MS,
+      STALE_JOBS.staleAfterMs,
     );
   }
 
@@ -48,7 +42,7 @@ export class StaleJobSweeper
     this.sweepInBackground();
     this.timer = setInterval(() => {
       this.sweepInBackground();
-    }, SWEEP_EVERY_MS);
+    }, STALE_JOBS.sweepEveryMs);
     // The timer never keeps the process alive: it only runs while the process lives.
     this.timer.unref();
   }
