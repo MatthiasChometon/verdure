@@ -30,6 +30,7 @@ import { plant } from '../plant/schema';
 import { user } from '../user/schema';
 import { insertTestUser } from '../user/testing/test-user';
 import { wateringEvent } from '../watering/schema';
+import { graphqlDocument } from '../../infrastructure/testing/graphql-document';
 
 // Every operation the API serves answers within its UX budget (read 300 ms, mutation
 // 250 ms: docs/plans/refactor-socle.md, "Performance lot"), measured as the median of
@@ -246,7 +247,7 @@ describe('Every API operation stays within its time budget (e2e)', () => {
     (
       await gql<{ createPlant: { id: string } }>(
         aliceToken,
-        'mutation ($input: CreatePlantInput!) { createPlant(input: $input) { id } }',
+        graphqlDocument('domain/plant/testing/createPlantId'),
         { input: { name: 'Staged', species: 'Ficus lyrata' } },
       )
     ).createPlant.id;
@@ -307,7 +308,7 @@ describe('Every API operation stays within its time budget (e2e)', () => {
     feedToken = (
       await gql<{ calendarFeedToken: string }>(
         aliceToken,
-        'query { calendarFeedToken }',
+        graphqlDocument('domain/calendarFeed/testing/calendarFeedToken'),
       )
     ).calendarFeedToken;
     workerBearer = (
@@ -325,7 +326,11 @@ describe('Every API operation stays within its time budget (e2e)', () => {
         aliceToken,
         'mutation ($input: ReportBugInput!) { reportBug(input: $input) { id } }',
         {
-          input: { message: 'staged message for the load test', severity: 'ANNOYING', context: CONTEXT },
+          input: {
+            message: 'staged message for the load test',
+            severity: 'ANNOYING',
+            context: CONTEXT,
+          },
         },
       )
     ).reportBug.id;
@@ -412,14 +417,17 @@ describe('Every API operation stays within its time budget (e2e)', () => {
   const operations: Operation[] = [
     // Queries.
     read('aiWorkerOnline', 'query { aiWorkerOnline }'),
-    read('amIAdmin', 'query { amIAdmin }'),
+    read('amIAdmin', graphqlDocument('domain/bugReport/testing/amIAdmin')),
     read(
       'bugReports',
       'query { bugReports { id message } }',
       undefined,
       () => adminToken,
     ),
-    read('calendarFeedToken', 'query { calendarFeedToken }'),
+    read(
+      'calendarFeedToken',
+      graphqlDocument('domain/calendarFeed/testing/calendarFeedToken'),
+    ),
     read(
       'careSchedules',
       'query ($plantId: ID!) { careSchedules(plantId: $plantId) { id careType } }',
@@ -430,7 +438,7 @@ describe('Every API operation stays within its time budget (e2e)', () => {
       'query ($id: ID!) { diagnosisJob(id: $id) { id status } }',
       idOf(() => diagnosisJobId),
     ),
-    read('googleEnabled', 'query { googleEnabled }'),
+    read('googleEnabled', graphqlDocument('domain/auth/testing/googleEnabled')),
     read(
       'identificationJob',
       'query ($id: ID!) { identificationJob(id: $id) { id status species } }',
@@ -487,7 +495,10 @@ describe('Every API operation stays within its time budget (e2e)', () => {
       'wateringEvents',
       'query { wateringEvents(from: "2020-01-01", to: "2030-12-31") { id plantName wateredOn } }',
     ),
-    read('webPushPublicKey', 'query { webPushPublicKey }'),
+    read(
+      'webPushPublicKey',
+      graphqlDocument('domain/pushSubscription/testing/webPushPublicKey'),
+    ),
     read('workerTokens', 'query { workerTokens { id label online } }'),
 
     // Mutations.
@@ -498,7 +509,7 @@ describe('Every API operation stays within its time budget (e2e)', () => {
     ),
     mutate(
       'approvePairing',
-      'mutation ($code: String!) { approvePairing(code: $code) }',
+      graphqlDocument('domain/aiWorker/testing/approvePairing'),
       () => ({ code: pairing.code }),
       async () => {
         pairing = await startPairing();
@@ -506,7 +517,7 @@ describe('Every API operation stays within its time budget (e2e)', () => {
     ),
     mutate(
       'blockReporter',
-      'mutation ($input: BlockReporterInput!) { blockReporter(input: $input) }',
+      graphqlDocument('domain/bugReport/testing/blockReporter'),
       () => ({ input: { reportId, blocked: counter % 2 === 0 } }),
       () => {
         counter += 1;
@@ -516,7 +527,7 @@ describe('Every API operation stays within its time budget (e2e)', () => {
     ),
     mutate(
       'createPlant',
-      'mutation ($input: CreatePlantInput!) { createPlant(input: $input) { id } }',
+      graphqlDocument('domain/plant/testing/createPlantId'),
       inputOf(() => ({ name: 'Budget', species: 'Ficus lyrata' })),
     ),
     mutate(
@@ -526,7 +537,7 @@ describe('Every API operation stays within its time budget (e2e)', () => {
     ),
     mutate(
       'deleteJournalEntry',
-      'mutation ($id: ID!) { deleteJournalEntry(id: $id) }',
+      graphqlDocument('domain/plantJournal/testing/deleteJournalEntry'),
       idOf(() => journalEntryId),
       async () => {
         journalEntryId = (
@@ -540,7 +551,7 @@ describe('Every API operation stays within its time budget (e2e)', () => {
     ),
     mutate(
       'deletePlant',
-      'mutation ($id: ID!) { deletePlant(id: $id) }',
+      graphqlDocument('domain/plant/testing/deletePlant'),
       idOf(() => throwawayPlantId),
       async () => {
         throwawayPlantId = await stagePlant();
@@ -548,7 +559,7 @@ describe('Every API operation stays within its time budget (e2e)', () => {
     ),
     mutate(
       'deleteWateringEvent',
-      'mutation ($id: ID!) { deleteWateringEvent(id: $id) }',
+      graphqlDocument('domain/watering/testing/deleteWateringEvent'),
       idOf(() => wateringEventId),
       async () => {
         counter += 1;
@@ -568,7 +579,7 @@ describe('Every API operation stays within its time budget (e2e)', () => {
     ),
     mutate(
       'denyPairing',
-      'mutation ($code: String!) { denyPairing(code: $code) }',
+      graphqlDocument('domain/aiWorker/testing/denyPairing'),
       () => ({ code: pairing.code }),
       async () => {
         pairing = await startPairing();
@@ -593,7 +604,9 @@ describe('Every API operation stays within its time budget (e2e)', () => {
     ),
     mutate(
       'regenerateCalendarFeedToken',
-      'mutation { regenerateCalendarFeedToken }',
+      graphqlDocument(
+        'domain/calendarFeed/testing/regenerateCalendarFeedToken',
+      ),
       () => ({}),
     ),
     mutate(
@@ -628,7 +641,7 @@ describe('Every API operation stays within its time budget (e2e)', () => {
     ),
     mutate(
       'revokeWorkerToken',
-      'mutation ($id: ID!) { revokeWorkerToken(id: $id) }',
+      graphqlDocument('domain/aiWorker/testing/revokeWorkerToken'),
       idOf(() => throwawayTokenId),
       async () => {
         throwawayTokenId = (
@@ -641,7 +654,7 @@ describe('Every API operation stays within its time budget (e2e)', () => {
     ),
     mutate(
       'setBugStatus',
-      'mutation ($input: BugStatusInput!) { setBugStatus(input: $input) { id status } }',
+      graphqlDocument('domain/bugReport/testing/setBugStatus'),
       () => ({
         input: { id: reportId, status: counter % 2 === 0 ? 'FIXED' : 'NEW' },
       }),
@@ -658,7 +671,7 @@ describe('Every API operation stays within its time budget (e2e)', () => {
     ),
     mutate(
       'setImprovementStatus',
-      'mutation ($input: ImprovementStatusInput!) { setImprovementStatus(input: $input) { id status } }',
+      graphqlDocument('domain/improvementRequest/testing/setImprovementStatus'),
       () => ({
         input: {
           id: suggestionId,
@@ -673,12 +686,12 @@ describe('Every API operation stays within its time budget (e2e)', () => {
     ),
     mutate(
       'setPlantnetApiKey',
-      'mutation ($key: String) { setPlantnetApiKey(key: $key) }',
+      graphqlDocument('domain/auth/testing/setPlantnetApiKey'),
       () => ({ key: null }),
     ),
     mutate(
       'subscribeToPush',
-      'mutation ($input: PushSubscriptionInput!) { subscribeToPush(input: $input) }',
+      graphqlDocument('domain/pushSubscription/testing/subscribeToPush'),
       inputOf(() => ({
         endpoint: 'https://fcm.googleapis.com/fcm/send/budget',
         p256dh: 'p256dh-key',
@@ -687,12 +700,12 @@ describe('Every API operation stays within its time budget (e2e)', () => {
     ),
     mutate(
       'unsubscribeFromPush',
-      'mutation ($endpoint: String!) { unsubscribeFromPush(endpoint: $endpoint) }',
+      graphqlDocument('domain/pushSubscription/testing/unsubscribeFromPush'),
       () => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/budget' }),
     ),
     mutate(
       'updatePlant',
-      'mutation ($input: UpdatePlantInput!) { updatePlant(input: $input) { id } }',
+      graphqlDocument('domain/plant/testing/updatePlantId'),
       inputOf(() => ({
         id: plantId,
         name: 'Renamed',
@@ -724,7 +737,7 @@ describe('Every API operation stays within its time budget (e2e)', () => {
         feedToken = (
           await gql<{ calendarFeedToken: string }>(
             aliceToken,
-            'query { calendarFeedToken }',
+            graphqlDocument('domain/calendarFeed/testing/calendarFeedToken'),
           )
         ).calendarFeedToken;
       },

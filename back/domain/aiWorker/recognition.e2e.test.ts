@@ -5,6 +5,7 @@ import { plant } from '../plant/schema';
 import { AiWorkerTestHarness } from './testing/harness';
 import { JobKind } from './job/enum';
 import { recognitionJob } from './job/schema';
+import { graphqlDocument } from '../../infrastructure/testing/graphql-document';
 
 type NextJob = { jobId?: string; image?: string; contentType?: string };
 type Job = { identificationJob: { status: string; species: string | null } };
@@ -30,7 +31,7 @@ describe('recognition worker channel (e2e)', () => {
     const { createWorkerToken } = await harness.graphql<{
       createWorkerToken: { id: string; token: string };
     }>(
-      'mutation { createWorkerToken(label: "PC maison") { id token } }',
+      graphqlDocument('domain/aiWorker/testing/createWorkerToken'),
       harness.aliceToken,
     );
     token = createWorkerToken.token;
@@ -223,7 +224,7 @@ describe('recognition worker channel (e2e)', () => {
     }>('{ workerTokens { id } }', harness.aliceToken);
     expect(workerTokens).toHaveLength(1);
     await harness.graphql(
-      'mutation ($id: ID!) { revokeWorkerToken(id: $id) }',
+      graphqlDocument('domain/aiWorker/testing/revokeWorkerToken'),
       harness.aliceToken,
       { id: workerTokens.at(0)?.id },
     );

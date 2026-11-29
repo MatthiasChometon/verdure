@@ -12,17 +12,16 @@ import { user } from '../user/schema';
 import { insertTestUser } from '../user/testing/test-user';
 import { pushSubscription } from './schema';
 import { WebPushStub } from './testing/web-push.stub';
+import { graphqlDocument } from '../../infrastructure/testing/graphql-document';
 
 type GraphqlBody<T> = { data?: T; errors?: unknown[] };
 
-const SUBSCRIBE = `
-  mutation ($input: PushSubscriptionInput!) {
-    subscribeToPush(input: $input)
-  }`;
-const UNSUBSCRIBE = `
-  mutation ($endpoint: String!) {
-    unsubscribeFromPush(endpoint: $endpoint)
-  }`;
+const SUBSCRIBE = graphqlDocument(
+  'domain/pushSubscription/testing/subscribeToPush',
+);
+const UNSUBSCRIBE = graphqlDocument(
+  'domain/pushSubscription/testing/unsubscribeFromPush',
+);
 
 describe('push subscription (e2e)', () => {
   let app: NestFastifyApplication;
@@ -83,7 +82,7 @@ describe('push subscription (e2e)', () => {
 
   it('exposes the VAPID public key without authentication', async () => {
     const body = await request<{ webPushPublicKey: string | null }>(
-      'query { webPushPublicKey }',
+      graphqlDocument('domain/pushSubscription/testing/webPushPublicKey'),
     );
     expect(body.errors).toBeUndefined();
     expect(body.data?.webPushPublicKey).toBe('test-vapid-public-key');

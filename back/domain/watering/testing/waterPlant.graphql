@@ -1,0 +1,6 @@
+mutation ($input: WaterPlantInput!) {
+  waterPlant(input: $input) {
+    lastWateredOn
+    nextDueOn
+  }
+}

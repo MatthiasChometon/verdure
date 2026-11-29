@@ -10,11 +10,13 @@ import { user } from '../../user/schema';
 import { insertTestUser } from '../../user/testing/test-user';
 import { GbifStub } from './gbif.stub';
 import { species } from '../schema';
+import { graphqlDocument } from '../../../infrastructure/testing/graphql-document';
 
 type InjectResponse = Awaited<ReturnType<NestFastifyApplication['inject']>>;
 
-const SUGGEST_QUERY =
-  'query ($search: String!) { speciesSuggestions(search: $search) { name } }';
+const SUGGEST_QUERY = graphqlDocument(
+  'domain/species/testing/speciesSuggestions',
+);
 
 // Boots the whole app once against the test database with a stubbed GBIF, and
 // exposes the suggest helpers so each species e2e file stays short.

@@ -5,9 +5,12 @@ import { PlantTestHarness } from '../plant/testing/harness';
 import { PlantInputBuilder } from '../plant/testing/input.builder';
 import { user } from '../user/schema';
 import { calendarFeedToken } from './schema';
+import { graphqlDocument } from '../../infrastructure/testing/graphql-document';
 
-const TOKEN = 'query { calendarFeedToken }';
-const REGENERATE = 'mutation { regenerateCalendarFeedToken }';
+const TOKEN = graphqlDocument('domain/calendarFeed/testing/calendarFeedToken');
+const REGENERATE = graphqlDocument(
+  'domain/calendarFeed/testing/regenerateCalendarFeedToken',
+);
 const SET_CARE = `mutation ($input: SetCareScheduleInput!) { setCareSchedule(input: $input) { careType } }`;
 const LOG_CARE = `mutation ($input: LogCareInput!) { logCare(input: $input) { careType } }`;
 const LOCK_WAIT_MS = 300;

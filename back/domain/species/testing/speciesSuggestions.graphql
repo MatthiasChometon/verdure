@@ -1,0 +1,5 @@
+query ($search: String!) {
+  speciesSuggestions(search: $search) {
+    name
+  }
+}

@@ -1,0 +1,3 @@
+mutation ($input: BlockReporterInput!) {
+  blockReporter(input: $input)
+}

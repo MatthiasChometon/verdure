@@ -13,6 +13,7 @@ import { eq } from 'drizzle-orm';
 import { plant } from '../plant/schema';
 import { FileStorageService } from '../../infrastructure/file-storage/service';
 import { PlantTestHarness } from '../plant/testing/harness';
+import { graphqlDocument } from '../../infrastructure/testing/graphql-document';
 
 type JournalEntry = {
   id: string;
@@ -43,9 +44,9 @@ const ADD = `mutation ($input: AddJournalEntryInput!) {
   }
 }`;
 
-const DELETE = `mutation ($id: ID!) {
-  deleteJournalEntry(id: $id)
-}`;
+const DELETE = graphqlDocument(
+  'domain/plantJournal/testing/deleteJournalEntry',
+);
 
 describe('Plant journal (e2e)', () => {
   const harness = new PlantTestHarness();

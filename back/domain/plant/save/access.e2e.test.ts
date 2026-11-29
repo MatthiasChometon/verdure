@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { PlantConstraints } from '../constraints';
 import { PlantTestHarness } from '../testing/harness';
 import { PlantInputBuilder } from '../testing/input.builder';
+import { graphqlDocument } from '../../../infrastructure/testing/graphql-document';
 
 type PlantPage = { items: { name: string }[]; total: number };
 
@@ -37,7 +38,7 @@ describe('Plant access control (e2e)', () => {
     );
 
     const body = await harness.request<{ updatePlant: { id: string } }>(
-      'mutation ($input: UpdatePlantInput!) { updatePlant(input: $input) { id } }',
+      graphqlDocument('domain/plant/testing/updatePlantId'),
       { input: { id: created.id, name: 'Hacked', species: 'Hackea' } },
       harness.bobToken,
     );
@@ -60,7 +61,7 @@ describe('Plant access control (e2e)', () => {
     );
 
     const { deletePlant } = await harness.graphql<{ deletePlant: boolean }>(
-      'mutation ($id: ID!) { deletePlant(id: $id) }',
+      graphqlDocument('domain/plant/testing/deletePlant'),
       harness.bobToken,
       { id: created.id },
     );
@@ -90,7 +91,7 @@ describe('Plant access control (e2e)', () => {
       .build();
 
     const body = await harness.request<{ createPlant: { id: string } }>(
-      'mutation ($input: CreatePlantInput!) { createPlant(input: $input) { id } }',
+      graphqlDocument('domain/plant/testing/createPlantId'),
       { input: tooLong },
       harness.aliceToken,
     );

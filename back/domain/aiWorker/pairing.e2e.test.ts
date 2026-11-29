@@ -1,17 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AiWorkerTestHarness } from './testing/harness';
 import { workerPairing } from './pairing/schema';
+import { graphqlDocument } from '../../infrastructure/testing/graphql-document';
 
-const APPROVE = `
-  mutation ($code: String!) {
-    approvePairing(code: $code)
-  }
-`;
-const DENY = `
-  mutation ($code: String!) {
-    denyPairing(code: $code)
-  }
-`;
+const APPROVE = graphqlDocument('domain/aiWorker/testing/approvePairing');
+const DENY = graphqlDocument('domain/aiWorker/testing/denyPairing');
 
 type StartResponse = { code: string; secret: string; verifyUrl: string };
 

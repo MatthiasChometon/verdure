@@ -11,6 +11,7 @@ import { CreatePlantInput } from '../save/input';
 import { plant } from '../schema';
 import { AiStub } from '../../../infrastructure/testing/ai.stub';
 import { PlantInputBuilder } from './input.builder';
+import { graphqlDocument } from '../../../infrastructure/testing/graphql-document';
 
 export type GraphqlBody<T> = { data?: T; errors?: unknown[] };
 
@@ -106,7 +107,7 @@ export class PlantTestHarness {
   ): Promise<{ createPlant: CreatedPlant }> {
     const built = input instanceof PlantInputBuilder ? input.build() : input;
     return this.graphql(
-      'mutation ($input: CreatePlantInput!) { createPlant(input: $input) { id name species imageUrl lastWateredOn nextDueOn } }',
+      graphqlDocument('domain/plant/testing/createPlant'),
       token,
       { input: built },
     );
@@ -131,7 +132,7 @@ export class PlantTestHarness {
     waterPlant: { lastWateredOn: string | null; nextDueOn: string | null };
   }> {
     return this.graphql(
-      'mutation ($input: WaterPlantInput!) { waterPlant(input: $input) { lastWateredOn nextDueOn } }',
+      graphqlDocument('domain/watering/testing/waterPlant'),
       token,
       { input: { plantId, wateredOn } },
     );

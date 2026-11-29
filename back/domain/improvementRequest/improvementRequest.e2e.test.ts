@@ -4,6 +4,7 @@ import {
   BugReportTestHarness,
   READER_EMAIL,
 } from '../bugReport/testing/harness';
+import { graphqlDocument } from '../../infrastructure/testing/graphql-document';
 
 const REQUEST = `
   mutation ($input: RequestImprovementInput!) {
@@ -11,7 +12,9 @@ const REQUEST = `
   }
 `;
 const LIST = `query { improvementRequests { id message requestedBy } }`;
-const SET_STATUS = `mutation ($input: ImprovementStatusInput!) { setImprovementStatus(input: $input) { id status } }`;
+const SET_STATUS = graphqlDocument(
+  'domain/improvementRequest/testing/setImprovementStatus',
+);
 
 const idea = (message: string): Record<string, unknown> => ({
   input: {
