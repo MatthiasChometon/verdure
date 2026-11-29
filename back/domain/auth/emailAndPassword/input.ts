@@ -6,12 +6,12 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-
-const PASSWORD_MIN_LENGTH = 8;
-const PASSWORD_MAX_LENGTH = 128;
-const NAME_MAX_LENGTH = 100;
-
-export const LOCALES: readonly string[] = ['fr', 'en'];
+import {
+  LOCALES,
+  NAME_MAX_LENGTH,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+} from './constants';
 
 export class RegisterInput {
   @IsEmail()

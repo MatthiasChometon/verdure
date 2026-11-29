@@ -8,16 +8,8 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
+import { MAX_CONTEXT_FIELD, MAX_MESSAGE, MIN_MESSAGE } from './constants';
 import { ImprovementImportance, ImprovementStatus } from './enum';
-
-// Long enough to be an idea, short enough that the column cannot be used as
-// storage. "A dark mode" is ten characters and is a real request.
-const MIN_MESSAGE = 10;
-const MAX_MESSAGE = 2000;
-
-// The browser fills these in. Still validated: they arrive from a client, and a
-// client is never a reason to trust a string.
-const MAX_CONTEXT_FIELD = 400;
 
 @InputType()
 export class SuggestionContextInput {
