@@ -1,4 +1,5 @@
-import { buildDynamicLayers, discoverBrandTokens } from './infrastructure/ddd/buildDynamicLayers';
+import { buildDynamicLayers } from './infrastructure/ddd/buildDynamicLayers';
+import { discoverBrandTokens } from './infrastructure/ddd/discoverBrandTokens';
 
 const { componentsList, cssList, layerConfigTsGlobList, layerList, typesDirList } =
   buildDynamicLayers();
