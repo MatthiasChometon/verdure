@@ -1,16 +1,16 @@
 import type { Type } from '@nestjs/common';
 import { NestFastifyApplication } from '@nestjs/platform-fastify';
-import { type Database } from '../../../infrastructure/database/token';
-import { MailService } from '../../../infrastructure/mail/service';
-import { bootTestApp } from '../../../infrastructure/testing/test-app';
-import { plant } from '../../plant/schema';
-import { user } from '../../user/schema';
-import { SessionCookie } from '../currentUser/cookie';
-import { GoogleOAuth } from '../google/service';
+import { type Database } from '../../../../infrastructure/database/token';
+import { MailService } from '../../../../infrastructure/mail/service';
+import { bootTestApp } from '../../../../infrastructure/testing/test-app';
+import { plant } from '../../../plant/schema';
+import { user } from '../../../user/schema';
+import { SessionCookie } from '../../currentUser/cookie';
+import { GoogleOAuth } from '../../google/service';
 import { GoogleStub } from './google.stub';
-import { MailStub } from './mail.stub';
-import { BackgroundTasks } from '../../../infrastructure/background/service';
-import { authToken } from './schema';
+import { MailStub } from '../../../../infrastructure/testing/mail.stub';
+import { BackgroundTasks } from '../../../../infrastructure/background/service';
+import { authToken } from '../schema';
 
 export type InjectResponse = Awaited<
   ReturnType<NestFastifyApplication['inject']>

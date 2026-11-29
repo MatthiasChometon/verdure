@@ -1,0 +1,5 @@
+mutation ($input: CreatePlantInput!) {
+  createPlant(input: $input) {
+    id
+  }
+}

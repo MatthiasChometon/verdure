@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type DatabaseExecutor } from '../../../infrastructure/database/token';
 import { UserRepository } from '../../user/repository';
 import { user } from '../../user/schema';
-import { AuthTestHarness } from './harness';
+import { AuthTestHarness } from './testing/harness';
 import { authToken } from './schema';
 import { AuthTokenRepository } from './token-repository';
 

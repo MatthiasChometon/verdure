@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { AiWorkerTestHarness } from './harness';
+import { AiWorkerTestHarness } from './testing/harness';
 import { RecognitionJobRepository } from './job/repository';
+import { graphqlDocument } from '../../infrastructure/testing/graphql-document';
 
 describe('stopping the server during a worker long poll (e2e)', () => {
   const harness = new AiWorkerTestHarness();
@@ -13,7 +14,7 @@ describe('stopping the server during a worker long poll (e2e)', () => {
     const { createWorkerToken } = await harness.graphql<{
       createWorkerToken: { token: string };
     }>(
-      'mutation { createWorkerToken(label: "PC maison") { id token } }',
+      graphqlDocument('domain/aiWorker/testing/createWorkerToken'),
       harness.aliceToken,
     );
     const claims = vi.spyOn(

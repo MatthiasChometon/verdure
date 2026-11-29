@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { PlantTestHarness } from '../harness';
-import { PlantInputBuilder } from '../input.builder';
+import { PlantTestHarness } from '../testing/harness';
+import { PlantInputBuilder } from '../testing/input.builder';
 
 type PlantPage = { items: { name: string }[]; total: number };
 

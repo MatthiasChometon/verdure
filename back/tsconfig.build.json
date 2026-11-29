@@ -4,6 +4,7 @@
     "node_modules",
     "dist",
     "**/*.test.ts",
+    "**/testing/**",
     "**/*.command.ts",
     "eslint.config.mts",
     "vitest.config.ts",

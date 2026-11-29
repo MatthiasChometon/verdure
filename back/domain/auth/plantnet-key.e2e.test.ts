@@ -1,9 +1,10 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PlantTestHarness } from '../plant/harness';
+import { PlantTestHarness } from '../plant/testing/harness';
 import { user } from '../user/schema';
+import { graphqlDocument } from '../../infrastructure/testing/graphql-document';
 
-const SET_KEY = 'mutation ($key: String) { setPlantnetApiKey(key: $key) }';
+const SET_KEY = graphqlDocument('domain/auth/testing/setPlantnetApiKey');
 
 describe('Pl@ntNet key argument (e2e)', () => {
   const harness = new PlantTestHarness();

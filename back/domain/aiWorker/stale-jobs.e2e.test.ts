@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { AiWorkerTestHarness } from './harness';
+import { AiWorkerTestHarness } from './testing/harness';
 import { RecognitionStatus } from './job/enum';
 import { JobKind } from './job/enum';
 import { recognitionJob } from './job/schema';

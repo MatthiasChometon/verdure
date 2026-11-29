@@ -63,6 +63,7 @@ tests, and lists in its PR body the rules checked and what was left (with the re
 | V8  | `ai/` worker (Python): only the TypeScript-side contract and Docker rules apply; checked for readability, timeouts, errors                                                                                               | —                   |
 | V11 | Performance: k6 suite on every API operation with failing per-operation budgets chosen from UX rules, full profiles weekly, time budgets in the back e2e tests (median + SQL query count), Playwright screen timings, Vitest timeouts and benches, Lighthouse CI budgets, AI worker latency kept in `ai/perf`; **first: the slow home page plants** (section "Performance lot") | — |
 | V9  | Final pass: duplicates across slices, dead code / unused dependencies, README and docs, final PR to `main`                                                                                                               | —                   |
+| V12 | Testing: test-only files move to `<slice>/testing/`, shared GraphQL test operations become `.graphql` documents validated against the generated schema | PR 28 |
 
 - [x] V1 — impl · review · ci · ok · merged (PR #4, e55bd83)
 - [x] V2 — impl · review · ci · ok · merged (PR #5, 7653f78)
@@ -77,6 +78,7 @@ tests, and lists in its PR body the rules checked and what was left (with the re
 - [x] V8 — impl · review · ci · ok · merged (PR #24)
 - [x] V11 — impl · review · ci · ok · merged (PR #23, 023c6b4); home page plants budget proven red then fixed
 - [x] V9 — impl · review · ci · ok · merged (PR #26, 30a5c4d); `ci-e2e.yml` lands as a manual job rendering the Linux images as an artifact, the maintainer reviews them before they are committed
+- [ ] V12 — impl · review · ok · PR `refactor/socle-testing` (PR 28, open, not merged; local tests green: tsc, eslint, prettier, unit 389, e2e 35 files)
 - [x] Final PR `refactor/socle` → `main` opened (PR #27, stacked on PR #3), left for the maintainer
 
 ## Performance lot (V11) — load tests and time budgets that fail
@@ -672,3 +674,4 @@ The fixed x4 of 2026-11-26 is replaced by a calibrated x4, because a GitHub runn
   - Status polls issue a cheap UPDATE per poll, served by the `(status, created_at)` index on the few `processing` rows: owner the maintainer (post-campaign); exit: add a `(user_id, status)` index through `pnpm db:generate` if `recognition_job` grows past a few thousand rows.
   Duplicates across slices: no copy worth a shared helper found beyond the retry pair above. Deletion candidates: none.
 - 2026-11-28 — V9 merged (PR #26, 30a5c4d): 3 review rounds (majors: unjustified pnpm overrides, sweeper photo removal aborting the loop, missing e2e cases, untested nodemailer 10), all fixed. Every lot is merged into `refactor/socle`; the final PR to `main` is opened and left to the maintainer (it also carries PR #3).
+- 2026-11-29 — V12 (testing; branch `refactor/socle-testing`), decision of the maintainer: every file that only serves tests lives in `<slice>/testing/` (tests stay beside the code they test, helpers shared between slices stay in `infrastructure/testing/`), and GraphQL operations are not exported strings. Done: back harnesses (aiWorker, auth, bugReport, plant, species), stubs (google, web-push, gbif), the plant input builder and the `test-user` seed moved to `<slice>/testing/`; the mail and AI stubs, used by several slices, to `infrastructure/testing/`; `tsconfig.build.json` and the coverage report skip `**/testing/**` (test-only files used to be built into `dist`). 23 operations used by two tests or more, or by a harness, are now `.graphql` documents in `<slice>/testing/`, loaded by `graphqlDocument` (`infrastructure/testing/graphql-document.ts`); one test (`graphql-documents.test.ts`) parses and validates every `**/testing/*.graphql` against `schema.gql`. Operations written in one test stay inline. Front: already compliant (the only test-only file is `infrastructure/ui/testing/iconNames.ts`; no GraphQL string outside the `.gql` + codegen files). Not touched: `devops/load/api.ts` (k6 operations, not a Vitest test). No behaviour, threshold, budget or baseline change.

@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { ADMIN_EMAIL, BugReportTestHarness, READER_EMAIL } from './harness';
+import {
+  ADMIN_EMAIL,
+  BugReportTestHarness,
+  READER_EMAIL,
+} from './testing/harness';
+import { graphqlDocument } from '../../infrastructure/testing/graphql-document';
 
 const REPORT_IMAGE = `
   mutation ($input: ReportBugInput!) {
@@ -20,8 +25,8 @@ const REPORT = `
   }
 `;
 const LIST = `query { bugReports { id message status reportedBy createdAt } }`;
-const BLOCK = `mutation ($input: BlockReporterInput!) { blockReporter(input: $input) }`;
-const SET_STATUS = `mutation ($input: BugStatusInput!) { setBugStatus(input: $input) { id status } }`;
+const BLOCK = graphqlDocument('domain/bugReport/testing/blockReporter');
+const SET_STATUS = graphqlDocument('domain/bugReport/testing/setBugStatus');
 
 const reportOf = (
   page: string,
@@ -251,11 +256,11 @@ describe('bug reports (e2e)', () => {
 
   it('tells the front whether to offer the reports at all', async () => {
     const reader = await harness.graphql<{ amIAdmin: boolean }>(
-      'query { amIAdmin }',
+      graphqlDocument('domain/bugReport/testing/amIAdmin'),
       harness.readerToken,
     );
     const admin = await harness.graphql<{ amIAdmin: boolean }>(
-      'query { amIAdmin }',
+      graphqlDocument('domain/bugReport/testing/amIAdmin'),
       harness.adminToken,
     );
 

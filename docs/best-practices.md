@@ -28,6 +28,7 @@ more complexity than it removes (YAGNI, no interface + factory for a single impl
 - [ ] A slice that holds nothing specific any more is merged into the slice that uses it; a slice that grows too big is split by business sub-domain.
 - [ ] File names never repeat their folder (`infrastructure/graphql/module.ts`, `domain/plant/Card.vue`).
 - [ ] Tests live next to the code they test, in the slice; no global `test/` folder.
+- [ ] A file that only serves tests (harness, builder, fixture, stub, fake API, e2e helper, GraphQL test document) lives in `<slice>/testing/`, back and front; helpers shared between slices live in `infrastructure/testing/`. No test-only file at the root of a slice or beside production code.
 - [ ] Logic repeated across slices is extracted once (injectable helper back, composable front).
 - [ ] No dead code: unused exports, files, dependencies, scripts and feature flags are removed.
 
@@ -149,6 +150,7 @@ more complexity than it removes (YAGNI, no interface + factory for a single impl
 ## 9. Tests (Vitest, Playwright)
 
 - [ ] Tests check behaviour through the public surface (GraphQL, HTTP, rendered component), never implementation details: if a refactor that keeps the behaviour breaks a test, the test is wrong.
+- [ ] No GraphQL operation in an exported string: the back schema is code-first (generated `infrastructure/graphql/schema.gql`), so an operation shared by several tests is a `.graphql` document in `<slice>/testing/`, loaded by `graphqlDocument` and validated against the generated schema by `infrastructure/testing/graphql-documents.test.ts`. A query used by one test may stay inline. The front keeps its `.gql` files and codegen.
 - [ ] Mostly integration: back e2e tests boot the real `AppModule` against a dedicated test database (never the dev database); unit tests only for pure logic.
 - [ ] No mock-based test that only proves a resolver delegates to a repository; mocks only at real boundaries (external API, mail, push, clock).
 - [ ] Arrange / Act / Assert, one behaviour per test, a name that reads as a sentence, identifiers in English.

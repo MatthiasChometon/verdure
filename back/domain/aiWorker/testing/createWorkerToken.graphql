@@ -1,0 +1,6 @@
+mutation {
+  createWorkerToken(label: "PC maison") {
+    id
+    token
+  }
+}

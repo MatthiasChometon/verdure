@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { PlantTestHarness } from '../plant/harness';
-import { PlantInputBuilder } from '../plant/input.builder';
+import { PlantTestHarness } from '../plant/testing/harness';
+import { PlantInputBuilder } from '../plant/testing/input.builder';
+import { graphqlDocument } from '../../infrastructure/testing/graphql-document';
 
 describe('Plant watering (e2e)', () => {
   const harness = new PlantTestHarness();
@@ -119,7 +120,7 @@ describe('Plant watering (e2e)', () => {
     const { deleteWateringEvent } = await harness.graphql<{
       deleteWateringEvent: boolean;
     }>(
-      'mutation ($id: ID!) { deleteWateringEvent(id: $id) }',
+      graphqlDocument('domain/watering/testing/deleteWateringEvent'),
       harness.aliceToken,
       { id: latest?.id },
     );

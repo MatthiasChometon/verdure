@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { AiWorkerTestHarness } from './harness';
+import { AiWorkerTestHarness } from './testing/harness';
 
 type NextJob = {
   jobId?: string;

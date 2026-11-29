@@ -8,8 +8,8 @@
   "scripts": {
     "build:emails": "vite build --config vite.emails.config.ts",
     "build": "pnpm build:emails && nest build",
-    "format": "prettier --write \"{domain,infrastructure}/**/*.ts\" \"main.ts\" \"app.module.ts\" \"drizzle.config.ts\"",
-    "format:check": "prettier --check \"{domain,infrastructure}/**/*.ts\" \"main.ts\" \"app.module.ts\" \"drizzle.config.ts\"",
+    "format": "prettier --write \"{domain,infrastructure}/**/*.{ts,graphql}\" \"main.ts\" \"app.module.ts\" \"drizzle.config.ts\"",
+    "format:check": "prettier --check \"{domain,infrastructure}/**/*.{ts,graphql}\" \"main.ts\" \"app.module.ts\" \"drizzle.config.ts\"",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",

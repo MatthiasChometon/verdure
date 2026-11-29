@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { PlantTestHarness } from '../harness';
+import { PlantTestHarness } from '../testing/harness';
+import { graphqlDocument } from '../../../infrastructure/testing/graphql-document';
 
 type PlantPage = { items: { id: string; name: string }[]; total: number };
 
@@ -70,7 +71,7 @@ describe('Plant CRUD (e2e)', () => {
     );
 
     const { deletePlant } = await harness.graphql<{ deletePlant: boolean }>(
-      'mutation ($id: ID!) { deletePlant(id: $id) }',
+      graphqlDocument('domain/plant/testing/deletePlant'),
       harness.aliceToken,
       { id: removed.id },
     );
@@ -86,7 +87,7 @@ describe('Plant CRUD (e2e)', () => {
 
   it('returns false when deleting a plant that does not exist', async () => {
     const { deletePlant } = await harness.graphql<{ deletePlant: boolean }>(
-      'mutation ($id: ID!) { deletePlant(id: $id) }',
+      graphqlDocument('domain/plant/testing/deletePlant'),
       harness.aliceToken,
       { id: '00000000-0000-0000-0000-000000000000' },
     );

@@ -10,7 +10,8 @@ import {
 } from '../../../infrastructure/testing/statements';
 import { wateringEvent } from '../../watering/schema';
 import { LatestWatering } from '../latest-watering';
-import { PlantTestHarness } from '../harness';
+import { PlantTestHarness } from '../testing/harness';
+import { graphqlDocument } from '../../../infrastructure/testing/graphql-document';
 
 // The plants of the home page ("to water today") and of the collection are the
 // reads a person waits for first: each must stay under the read budget (UX rule
@@ -86,7 +87,10 @@ describe('Plant reads stay within their time budget (e2e)', () => {
     ownPlantId = rows[0]?.id ?? '';
     const { calendarFeedToken } = await harness.graphql<{
       calendarFeedToken: string;
-    }>('query { calendarFeedToken }', harness.aliceToken);
+    }>(
+      graphqlDocument('domain/calendarFeed/testing/calendarFeedToken'),
+      harness.aliceToken,
+    );
     feedPath = `/calendar-feed/${calendarFeedToken}`;
     await database.execute(sql`analyze plant`);
     await database.execute(sql`analyze watering_event`);

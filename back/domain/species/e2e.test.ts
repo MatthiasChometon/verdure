@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { SpeciesTestHarness } from './harness';
+import { SpeciesTestHarness } from './testing/harness';
 
 describe('Species GraphQL (e2e)', () => {
   const harness = new SpeciesTestHarness();

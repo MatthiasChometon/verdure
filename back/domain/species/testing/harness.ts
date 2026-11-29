@@ -2,19 +2,21 @@ import type { Type } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { expect } from 'vitest';
-import { type Database } from '../../infrastructure/database/token';
-import { bootTestApp } from '../../infrastructure/testing/test-app';
-import { TaxonomyService } from '../../infrastructure/taxonomy/service';
-import { SessionCookie } from '../auth/currentUser/cookie';
-import { user } from '../user/schema';
-import { insertTestUser } from '../user/test-user';
+import { type Database } from '../../../infrastructure/database/token';
+import { bootTestApp } from '../../../infrastructure/testing/test-app';
+import { TaxonomyService } from '../../../infrastructure/taxonomy/service';
+import { SessionCookie } from '../../auth/currentUser/cookie';
+import { user } from '../../user/schema';
+import { insertTestUser } from '../../user/testing/test-user';
 import { GbifStub } from './gbif.stub';
-import { species } from './schema';
+import { species } from '../schema';
+import { graphqlDocument } from '../../../infrastructure/testing/graphql-document';
 
 type InjectResponse = Awaited<ReturnType<NestFastifyApplication['inject']>>;
 
-const SUGGEST_QUERY =
-  'query ($search: String!) { speciesSuggestions(search: $search) { name } }';
+const SUGGEST_QUERY = graphqlDocument(
+  'domain/species/testing/speciesSuggestions',
+);
 
 // Boots the whole app once against the test database with a stubbed GBIF, and
 // exposes the suggest helpers so each species e2e file stays short.

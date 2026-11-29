@@ -1,0 +1,3 @@
+mutation ($code: String!) {
+  approvePairing(code: $code)
+}
