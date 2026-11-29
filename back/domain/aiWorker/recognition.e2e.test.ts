@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { insertedRow } from '../../infrastructure/database/inserted-row';
 import { plant } from '../plant/schema';
-import { AiWorkerTestHarness } from './harness';
+import { AiWorkerTestHarness } from './testing/harness';
 import { JobKind } from './job/enum';
 import { recognitionJob } from './job/schema';
 

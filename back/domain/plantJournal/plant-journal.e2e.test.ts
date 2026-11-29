@@ -12,7 +12,7 @@ import {
 import { eq } from 'drizzle-orm';
 import { plant } from '../plant/schema';
 import { FileStorageService } from '../../infrastructure/file-storage/service';
-import { PlantTestHarness } from '../plant/harness';
+import { PlantTestHarness } from '../plant/testing/harness';
 
 type JournalEntry = {
   id: string;

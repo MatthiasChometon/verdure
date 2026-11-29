@@ -10,7 +10,7 @@ import {
 } from '../../../infrastructure/testing/statements';
 import { wateringEvent } from '../../watering/schema';
 import { LatestWatering } from '../latest-watering';
-import { PlantTestHarness } from '../harness';
+import { PlantTestHarness } from '../testing/harness';
 
 // The plants of the home page ("to water today") and of the collection are the
 // reads a person waits for first: each must stay under the read budget (UX rule

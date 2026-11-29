@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AuthTestHarness, type InjectResponse } from './harness';
+import { AuthTestHarness, type InjectResponse } from './testing/harness';
 
 const ALLOWED_ATTEMPTS = 10;
 

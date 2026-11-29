@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { ADMIN_EMAIL, BugReportTestHarness, READER_EMAIL } from './harness';
+import { ADMIN_EMAIL, BugReportTestHarness, READER_EMAIL } from './testing/harness';
 
 const REPORT_IMAGE = `
   mutation ($input: ReportBugInput!) {

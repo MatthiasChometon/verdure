@@ -8,7 +8,7 @@ import { TaxonomyService } from '../../infrastructure/taxonomy/service';
 import { bootTestApp } from '../../infrastructure/testing/test-app';
 import { SessionCookie } from '../auth/currentUser/cookie';
 import { user } from '../user/schema';
-import { insertTestUser } from '../user/test-user';
+import { insertTestUser } from '../user/testing/test-user';
 
 const BOUNDARY = 'test-boundary';
 

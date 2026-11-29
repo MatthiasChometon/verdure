@@ -1,15 +1,15 @@
 import { JwtService } from '@nestjs/jwt';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { expect } from 'vitest';
-import { AiService } from '../../infrastructure/ai/service';
-import { type Database } from '../../infrastructure/database/token';
-import { bootTestApp } from '../../infrastructure/testing/test-app';
-import { SessionCookie } from '../auth/currentUser/cookie';
-import { user } from '../user/schema';
-import { insertTestUser } from '../user/test-user';
-import { CreatePlantInput } from './save/input';
-import { plant } from './schema';
-import { AiStub } from './ai.stub';
+import { AiService } from '../../../infrastructure/ai/service';
+import { type Database } from '../../../infrastructure/database/token';
+import { bootTestApp } from '../../../infrastructure/testing/test-app';
+import { SessionCookie } from '../../auth/currentUser/cookie';
+import { user } from '../../user/schema';
+import { insertTestUser } from '../../user/testing/test-user';
+import { CreatePlantInput } from '../save/input';
+import { plant } from '../schema';
+import { AiStub } from '../../../infrastructure/testing/ai.stub';
 import { PlantInputBuilder } from './input.builder';
 
 export type GraphqlBody<T> = { data?: T; errors?: unknown[] };

@@ -6,12 +6,12 @@ import { AiService } from '../../infrastructure/ai/service';
 import { WebPushService } from '../../infrastructure/push/service';
 import { type Database } from '../../infrastructure/database/token';
 import { bootTestApp } from '../../infrastructure/testing/test-app';
-import { AiStub } from '../plant/ai.stub';
+import { AiStub } from '../../infrastructure/testing/ai.stub';
 import { SessionCookie } from '../auth/currentUser/cookie';
 import { user } from '../user/schema';
-import { insertTestUser } from '../user/test-user';
+import { insertTestUser } from '../user/testing/test-user';
 import { pushSubscription } from './schema';
-import { WebPushStub } from './web-push.stub';
+import { WebPushStub } from './testing/web-push.stub';
 
 type GraphqlBody<T> = { data?: T; errors?: unknown[] };
 

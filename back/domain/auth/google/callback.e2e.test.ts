@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   AuthTestHarness,
   type InjectResponse,
-} from '../emailAndPassword/harness';
+} from '../emailAndPassword/testing/harness';
 
 const STATE_COOKIE = 'oauth_state';
 const SESSION_COOKIE = 'auth_token';

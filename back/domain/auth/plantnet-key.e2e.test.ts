@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PlantTestHarness } from '../plant/harness';
+import { PlantTestHarness } from '../plant/testing/harness';
 import { user } from '../user/schema';
 
 const SET_KEY = 'mutation ($key: String) { setPlantnetApiKey(key: $key) }';

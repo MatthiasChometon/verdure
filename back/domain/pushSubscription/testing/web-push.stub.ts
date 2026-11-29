@@ -1,4 +1,4 @@
-import type { PushSendResult } from '../../infrastructure/push/type';
+import type { PushSendResult } from '../../../infrastructure/push/type';
 
 // Stands in for WebPushService in e2e: deterministic without VAPID keys (CI
 // has none) and without hitting a real push service.

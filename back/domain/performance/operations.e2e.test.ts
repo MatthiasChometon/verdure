@@ -19,16 +19,16 @@ import {
 import { BackgroundTasks } from '../../infrastructure/background/service';
 import { recognitionJob } from '../aiWorker/job/schema';
 import { RecognitionStatus } from '../aiWorker/job/enum';
-import { FileStorageStub } from '../aiWorker/harness';
+import { FileStorageStub } from '../aiWorker/testing/harness';
 import { SessionCookie } from '../auth/currentUser/cookie';
 import { GoogleOAuth } from '../auth/google/service';
-import { GoogleStub } from '../auth/emailAndPassword/google.stub';
-import { MailStub } from '../auth/emailAndPassword/mail.stub';
-import { ADMIN_EMAIL } from '../bugReport/harness';
-import { AiStub } from '../plant/ai.stub';
+import { GoogleStub } from '../auth/emailAndPassword/testing/google.stub';
+import { MailStub } from '../../infrastructure/testing/mail.stub';
+import { ADMIN_EMAIL } from '../bugReport/testing/harness';
+import { AiStub } from '../../infrastructure/testing/ai.stub';
 import { plant } from '../plant/schema';
 import { user } from '../user/schema';
-import { insertTestUser } from '../user/test-user';
+import { insertTestUser } from '../user/testing/test-user';
 import { wateringEvent } from '../watering/schema';
 
 // Every operation the API serves answers within its UX budget (read 300 ms, mutation

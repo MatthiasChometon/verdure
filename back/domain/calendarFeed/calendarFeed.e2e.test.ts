@@ -1,8 +1,8 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type DatabaseExecutor } from '../../infrastructure/database/token';
-import { PlantTestHarness } from '../plant/harness';
-import { PlantInputBuilder } from '../plant/input.builder';
+import { PlantTestHarness } from '../plant/testing/harness';
+import { PlantInputBuilder } from '../plant/testing/input.builder';
 import { user } from '../user/schema';
 import { calendarFeedToken } from './schema';
 

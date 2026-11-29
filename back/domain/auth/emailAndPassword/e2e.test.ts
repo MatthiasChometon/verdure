@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { AuthTestHarness } from './harness';
+import { AuthTestHarness } from './testing/harness';
 
 describe('Auth REST (e2e)', () => {
   const harness = new AuthTestHarness();

@@ -9,7 +9,7 @@ import {
   type MockInstance,
 } from 'vitest';
 import { user } from '../../user/schema';
-import { AuthTestHarness } from './harness';
+import { AuthTestHarness } from './testing/harness';
 import { PasswordService } from './password.service';
 
 describe('Login timing (e2e)', () => {

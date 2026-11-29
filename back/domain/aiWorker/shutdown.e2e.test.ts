@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { AiWorkerTestHarness } from './harness';
+import { AiWorkerTestHarness } from './testing/harness';
 import { RecognitionJobRepository } from './job/repository';
 
 describe('stopping the server during a worker long poll (e2e)', () => {

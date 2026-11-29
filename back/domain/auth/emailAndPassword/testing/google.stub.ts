@@ -1,4 +1,4 @@
-import { GoogleProfile } from '../../user/type';
+import { GoogleProfile } from '../../../user/type';
 
 // Stands in for Google so the sign-in tests stay deterministic and offline:
 // `outcome` is the profile Google would return, or the error it would raise.

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { nickname } from '../../nickname/schema';
-import { PlantTestHarness } from '../harness';
+import { PlantTestHarness } from '../testing/harness';
 
 const SUGGEST = `query ($species: String, $lang: String) {
   suggestPlantName(species: $species, lang: $lang)

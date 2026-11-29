@@ -19,13 +19,13 @@ import type {
   PushSubscriptionRecord,
 } from '../../infrastructure/push/type';
 import { bootTestApp } from '../../infrastructure/testing/test-app';
-import { AiStub } from '../plant/ai.stub';
+import { AiStub } from '../../infrastructure/testing/ai.stub';
 import { plant } from '../plant/schema';
 import { CareType } from '../plantCare/enum';
 import { careSchedule } from '../plantCare/schema';
 import { pushSubscription } from '../pushSubscription/schema';
 import { user } from '../user/schema';
-import { insertTestUser } from '../user/test-user';
+import { insertTestUser } from '../user/testing/test-user';
 import { wateringEvent } from '../watering/schema';
 import { UserRepository } from '../user/repository';
 import { WateringReminderService } from './reminder.service';

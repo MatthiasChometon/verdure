@@ -3,7 +3,7 @@ import {
   ADMIN_EMAIL,
   BugReportTestHarness,
   READER_EMAIL,
-} from '../bugReport/harness';
+} from '../bugReport/testing/harness';
 
 const REQUEST = `
   mutation ($input: RequestImprovementInput!) {

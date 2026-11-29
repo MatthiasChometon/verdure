@@ -2,14 +2,14 @@ import type { Type } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { expect } from 'vitest';
-import { type Database } from '../../infrastructure/database/token';
-import { bootTestApp } from '../../infrastructure/testing/test-app';
-import { TaxonomyService } from '../../infrastructure/taxonomy/service';
-import { SessionCookie } from '../auth/currentUser/cookie';
-import { user } from '../user/schema';
-import { insertTestUser } from '../user/test-user';
+import { type Database } from '../../../infrastructure/database/token';
+import { bootTestApp } from '../../../infrastructure/testing/test-app';
+import { TaxonomyService } from '../../../infrastructure/taxonomy/service';
+import { SessionCookie } from '../../auth/currentUser/cookie';
+import { user } from '../../user/schema';
+import { insertTestUser } from '../../user/testing/test-user';
 import { GbifStub } from './gbif.stub';
-import { species } from './schema';
+import { species } from '../schema';
 
 type InjectResponse = Awaited<ReturnType<NestFastifyApplication['inject']>>;
 
