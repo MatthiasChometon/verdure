@@ -9,7 +9,7 @@ import {
   type MockInstance,
 } from 'vitest';
 import { BackgroundTasks } from '../../../infrastructure/background/service';
-import type { PlantEmbeddingRequest } from '../../aiWorker/embedding/service';
+import type { PlantEmbeddingRequest } from '../../aiWorker/embedding/type';
 import { PlantEmbeddingWriter } from './embedding-writer';
 
 const request = {
