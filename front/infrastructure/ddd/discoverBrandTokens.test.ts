@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { pickBrandTokens } from './buildDynamicLayers';
+import { pickBrandTokens } from './discoverBrandTokens';
 
 describe('pickBrandTokens', () => {
   it('returns the absolute path of the single tokens stylesheet', () => {

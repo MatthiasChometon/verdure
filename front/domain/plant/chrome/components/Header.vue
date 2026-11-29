@@ -12,14 +12,8 @@ const { user, isAuthReady } = useAuth();
 
 // The sign-in dialog and the burger menu are closed at load: their code is mounted the first
 // time they open, then kept, so hydration does not pay for them.
-const authDialogMounted = ref(open.value);
-const mobileMenuMounted = ref(false);
-watch(open, (isOpen): void => {
-  if (isOpen) authDialogMounted.value = true;
-});
-watch(mobileOpen, (isOpen): void => {
-  if (isOpen) mobileMenuMounted.value = true;
-});
+const authDialogMounted = useMountOnFirstOpen(open);
+const mobileMenuMounted = useMountOnFirstOpen(mobileOpen);
 
 // Live GPU-worker status: drives the header indicator, and a light toast when it
 // flips so the user is told in real time — no page refresh.
@@ -29,37 +23,13 @@ const { online: aiOnline } = useWorkerStatusToast();
 // sparkles, online swaps to a live connection indicator (see useHeaderNav).
 const { items: navItems } = useHeaderNav((): boolean => aiOnline.value);
 
-// The menu entries are translated (and their messages compiled) only once the avatar is reached
-// for: hydration does not pay for a menu nobody has opened yet.
-const isAccountMenuArmed = ref(false);
-// The avatar is a menu once there is more than one thing to do with the account; its admin check
-// is only asked once the menu is armed.
-const { accountItems } = useAccountMenu(isAccountMenuArmed);
-const armAccountMenu = (): void => {
-  isAccountMenuArmed.value = true;
-};
-const armedAccountItems = computed(() => (isAccountMenuArmed.value ? accountItems.value : []));
-
-// The menu itself (Nuxt UI dropdown + its runtime) is mounted once the browser is idle, or at the
-// first click when that comes sooner: until then the avatar is a plain button, which opens the menu
-// as it mounts so the first click is never lost.
-const isAccountMenuMounted = ref(false);
-const isAccountMenuOpenedByClick = ref(false);
-const openAccountMenu = (): void => {
-  armAccountMenu();
-  isAccountMenuOpenedByClick.value = true;
-  isAccountMenuMounted.value = true;
-};
-onMounted((): void => {
-  const mount = (): void => {
-    isAccountMenuMounted.value = true;
-  };
-  if (typeof window.requestIdleCallback === 'function') {
-    window.requestIdleCallback(mount, { timeout: 4000 });
-  } else {
-    setTimeout(mount, 2000);
-  }
-});
+const {
+  armedAccountItems,
+  isAccountMenuMounted,
+  isAccountMenuOpenedByClick,
+  armAccountMenu,
+  openAccountMenu,
+} = useDeferredAccountMenu();
 </script>
 
 <template>
