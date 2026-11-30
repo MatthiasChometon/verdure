@@ -1,14 +1,8 @@
-import type { ComputedRef } from 'vue';
-import type { ImprovementRequestsQuery } from '#gql';
 import { ImprovementStatus } from '#gql/default';
-
-type Request = ImprovementRequestsQuery['improvementRequests'][number];
-
-type UseImprovementRequestsAdmin = {
-  requests: ComputedRef<Request[]>;
-  hasError: ComputedRef<boolean>;
-  setStatus: (id: string, status: ImprovementStatus) => Promise<void>;
-};
+import type {
+  ImprovementRequest,
+  UseImprovementRequestsAdmin,
+} from '../types/improvementRequest.type';
 
 // The admin improvement-requests inbox: the requests (admins only) and the one
 // moderation action — setting a request's status — reconciling the list after.
@@ -17,19 +11,20 @@ export const useImprovementRequestsAdmin = (): UseImprovementRequestsAdmin => {
 
   // No try/catch: useAsyncData captures failures into `error` while `default` keeps
   // `data` a list either way — swallowing errors would hide a failure silently.
-  const { data, error, refresh } = useAsyncData(
+  const { data, error, status, refresh } = useAsyncData(
     'improvement:requests',
-    async (): Promise<Request[]> => {
+    async (): Promise<ImprovementRequest[]> => {
       if (!isAdmin.value) {
         return [];
       }
       const result = await GqlImprovementRequests();
       return result.improvementRequests;
     },
-    { server: false, watch: [isAdmin], default: (): Request[] => [] },
+    { server: false, watch: [isAdmin], default: (): ImprovementRequest[] => [] },
   );
-  const requests = computed((): Request[] => data.value ?? []);
+  const requests = computed((): ImprovementRequest[] => data.value ?? []);
   const hasError = computed((): boolean => Boolean(error.value));
+  const isLoading = computed((): boolean => status.value === 'pending' || status.value === 'idle');
 
   const statusId = ref('');
   const statusValue = ref<ImprovementStatus>(ImprovementStatus.NEW);
@@ -45,5 +40,10 @@ export const useImprovementRequestsAdmin = (): UseImprovementRequestsAdmin => {
     }
   };
 
-  return { requests, hasError, setStatus };
+  // A moderation click that failed must not look like it worked: the list would just
+  // stay as it was.
+  const actionFailed = computed((): boolean => Boolean(setStatusError.value));
+  const reload = (): Promise<void> => refresh();
+
+  return { requests, hasError, isLoading, actionFailed, reload, setStatus };
 };

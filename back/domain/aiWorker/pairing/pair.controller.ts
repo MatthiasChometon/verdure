@@ -1,7 +1,9 @@
 import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ThrottlerGuard } from '@nestjs/throttler';
-import { PairingPoll, WorkerPairingRepository } from './repository';
+import { PollPairingInput, StartPairingInput } from './input';
+import { WorkerPairingRepository } from './repository';
+import type { PairingPoll } from './type';
 
 // Unauthenticated by design (a fresh worker has no token yet); `poll` is safe since it
 // only ever reveals data to whoever holds the unguessable secret.
@@ -14,7 +16,7 @@ export class WorkerPairingController {
 
   @Post('start')
   @UseGuards(ThrottlerGuard)
-  async start(@Body() body: { label?: string }): Promise<{
+  async start(@Body() body: StartPairingInput): Promise<{
     code: string;
     secret: string;
     expiresAt: string;
@@ -33,7 +35,7 @@ export class WorkerPairingController {
   }
 
   @Post('poll')
-  poll(@Body() body: { secret: string }): Promise<PairingPoll> {
+  poll(@Body() body: PollPairingInput): Promise<PairingPoll> {
     return this.pairings.poll(body.secret);
   }
 }

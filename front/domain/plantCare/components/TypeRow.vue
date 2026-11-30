@@ -8,7 +8,7 @@ const {
 } = defineProps<{
   plantName: string;
   meta: CareTypeMeta;
-  schedule?: CareSchedule;
+  schedule?: CareSchedule | undefined;
 }>();
 
 const emit = defineEmits<{
@@ -17,51 +17,13 @@ const emit = defineEmits<{
   remove: [type: CareType];
 }>();
 
-const { t, locale } = useNuxtApp().$i18n;
-
-const label = computed((): string => `plant.care.type.${meta.type}`);
 const isTracked = computed((): boolean => schedule !== undefined);
 
-const calendarReminder = computed((): RecurringReminder | undefined => {
-  const nextDueOn = schedule?.nextDueOn ?? undefined;
-  if (schedule === undefined || nextDueOn === undefined) {
-    return undefined;
-  }
-  return {
-    title: t('plant.care.calendarTitle', { type: t(label.value), name: plantName }),
-    description: t(
-      'plant.care.calendarDescription',
-      { days: schedule.intervalDays },
-      { plural: schedule.intervalDays },
-    ),
-    startDate: nextDueOn,
-    intervalDays: schedule.intervalDays,
-  };
-});
-
-const status = computed((): CareStatus | null =>
-  schedule === undefined ? null : useCareStatus(schedule),
-);
-
-const dotClass = computed((): string => {
-  if (status.value === null) {
-    return '';
-  }
-  if (status.value.level === 'overdue') {
-    return 'bg-red-500';
-  }
-  if (status.value.level === 'dueToday') {
-    return 'bg-amber-400';
-  }
-  return 'bg-green-500';
-});
-
-const lastDoneLabel = computed((): string | null =>
-  schedule?.lastDoneOn == null
-    ? null
-    : new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(
-        new Date(`${schedule.lastDoneOn}T00:00:00`),
-      ),
+const { status, statusLabel, dotClass } = useCareRowStatus(() => schedule);
+const { calendarReminder, lastDoneLabel } = useCareRowDates(
+  () => plantName,
+  () => meta,
+  () => schedule,
 );
 </script>
 
@@ -76,7 +38,7 @@ const lastDoneLabel = computed((): string | null =>
           <UIcon :name="meta.icon" class="size-5" />
         </span>
         <div class="min-w-0">
-          <p class="text-highlighted text-sm font-medium">{{ $t(label) }}</p>
+          <p class="text-highlighted text-sm font-medium">{{ meta.label() }}</p>
           <p v-if="isTracked && schedule" class="text-dimmed text-xs">
             {{
               $t(
@@ -90,16 +52,16 @@ const lastDoneLabel = computed((): string | null =>
         </div>
       </div>
 
-      <UButton
+      <UiPlainButton
         v-if="!isTracked"
         size="xs"
         color="primary"
         variant="soft"
-        icon="i-lucide-plus"
         @click="emit('configure', meta.type)"
       >
+        <UIcon name="i-lucide-plus" class="size-4 shrink-0" />
         {{ $t('plant.care.add') }}
-      </UButton>
+      </UiPlainButton>
     </div>
 
     <template v-if="isTracked && schedule && status">
@@ -107,7 +69,7 @@ const lastDoneLabel = computed((): string | null =>
         <span class="inline-flex items-center gap-1.5 text-xs font-medium">
           <span class="size-2 shrink-0 rounded-full" :class="dotClass" aria-hidden="true" />
           <span class="text-muted">
-            {{ $t(status.labelKey, { count: status.count }, { plural: status.count }) }}
+            {{ statusLabel }}
           </span>
         </span>
         <span v-if="lastDoneLabel" class="text-dimmed text-xs">
@@ -116,30 +78,28 @@ const lastDoneLabel = computed((): string | null =>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <UButton size="xs" color="primary" icon="i-lucide-check" @click="emit('done', meta.type)">
+        <UiPlainButton size="xs" variant="solid" @click="emit('done', meta.type)">
+          <UIcon name="i-lucide-check" class="size-4 shrink-0" />
           {{ $t('plant.care.markDone') }}
-        </UButton>
+        </UiPlainButton>
         <CalendarAddButton v-if="calendarReminder" size="xs" :reminder="calendarReminder" />
-        <UButton
+        <UiPlainButton
           size="xs"
-          color="neutral"
-          variant="ghost"
-          icon="i-lucide-pencil"
           :aria-label="$t('plant.care.edit')"
           @click="emit('configure', meta.type)"
         >
+          <UIcon name="i-lucide-pencil" class="size-4 shrink-0" />
           {{ $t('plant.care.edit') }}
-        </UButton>
-        <UButton
+        </UiPlainButton>
+        <UiPlainButton
           size="xs"
           color="error"
-          variant="ghost"
-          icon="i-lucide-trash-2"
           :aria-label="$t('plant.care.remove')"
           @click="emit('remove', meta.type)"
         >
+          <UIcon name="i-lucide-trash-2" class="size-4 shrink-0" />
           {{ $t('plant.care.remove') }}
-        </UButton>
+        </UiPlainButton>
       </div>
     </template>
   </div>

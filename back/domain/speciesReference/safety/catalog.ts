@@ -1,29 +1,6 @@
-import { PlantSafetyLevel } from './enum';
-import type { Localised } from '../../plant/type';
+import { NON_TOXIC, OXALATE, SAFE, SAP_IRRITANT, TOXIC } from './presets';
+import type { SafetyEntry } from './type';
 
-export type SafetyEntry = {
-  level: PlantSafetyLevel.SAFE | PlantSafetyLevel.TOXIC;
-  note: Localised;
-};
-
-const TOXIC = PlantSafetyLevel.TOXIC;
-const SAFE = PlantSafetyLevel.SAFE;
-
-// Reasons recur across many genera, so name them once and reuse.
-const OXALATE: Localised = {
-  fr: "Cristaux d'oxalate de calcium : irritation de la bouche si mâchée.",
-  en: 'Calcium oxalate crystals — irritates the mouth if chewed.',
-};
-const SAP_IRRITANT: Localised = {
-  fr: 'Sève irritante pour la peau et le tube digestif des animaux.',
-  en: 'Irritant sap, harmful to pets if licked or eaten.',
-};
-const NON_TOXIC: Localised = {
-  fr: 'Sans danger connu pour les chats, les chiens et les enfants.',
-  en: 'No known danger to cats, dogs or children.',
-};
-
-// Keyed by lowercase genus (matches the list's genus facet), sourced from ASPCA lists.
 // Anything absent stays UNKNOWN — never imply safety we have not verified.
 export const PLANT_SAFETY_CATALOG: Record<string, SafetyEntry> = {
   // Toxic — calcium oxalate (aroids, the bulk of "trendy" foliage plants).

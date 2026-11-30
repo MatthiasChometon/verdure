@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildIcsFeed, FeedEvent } from './ics-builder';
+import { buildIcsFeed } from './ics-builder';
+import type { FeedEvent } from './type';
 
 const event = (overrides: Partial<FeedEvent> = {}): FeedEvent => ({
   uid: 'watering-p1',

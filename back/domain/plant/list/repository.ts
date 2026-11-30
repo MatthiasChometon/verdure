@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { type SQL, and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { type SQL, and, asc, desc, eq, sql } from 'drizzle-orm';
 import {
   DATABASE,
   type Database,
@@ -7,21 +7,23 @@ import {
 import { SemanticEmbeddingService } from '../../aiWorker/embedding/service';
 import { LatestWatering } from '../latest-watering';
 import { Plant } from '../model';
-import { PlantMapper } from '../plant-mapper';
+import { PlantMapper } from '../mapper';
 import { plant } from '../schema';
 import { PlantsArgs } from './args';
-import { PlantSortField, SortDirection } from './enum';
+import { PlantSortField } from './enum';
+import { DUE_PLANTS_LIMIT, GENERA_FACET_LIMIT } from './constants';
 import { PlantFacets } from './facets';
 import { PlantPage } from './page';
 import { PlantSearchService } from './search.service';
-import { Relevance } from './type';
+import {
+  buildOrder,
+  buildWhere,
+  genusExpression,
+  nextDueExpression,
+} from './query-builder';
+import type { SemanticQuery } from './type';
 import { PlantSafetyService } from '../../speciesReference/safety/service';
 import type { PlantRow } from '../type';
-
-// SQL mirror of PlantGenus.of() — runs at the database for filtering/grouping, keep in sync.
-const genusExpression = sql<string>`lower(split_part(${plant.species}, ' ', 1))`;
-
-type SemanticQuery = { vector: number[] | undefined; pending: boolean };
 
 @Injectable()
 export class ListRepository {
@@ -37,9 +39,22 @@ export class ListRepository {
   async findPage(userId: string, args: PlantsArgs): Promise<PlantPage> {
     const relevance = await this.search.relevanceFor(args);
     const semantic = await this.resolveSemantic(userId, args);
-    const latest = this.latest.query();
-    const where = this.buildWhere(userId, args, relevance, semantic.vector);
-    const order = this.buildOrder(args, relevance, semantic.vector, latest);
+    const latest = this.latest.query(userId);
+    const where = buildWhere(
+      userId,
+      args,
+      relevance,
+      semantic.vector !== undefined,
+      this.safety.safeGenera(),
+    );
+    const order = buildOrder(
+      args,
+      relevance,
+      semantic.vector === undefined
+        ? undefined
+        : this.search.semanticOrder(semantic.vector),
+      latest,
+    );
 
     const rows = await this.selectPageRows(latest, where, order, args);
     const total = rows[0]?.total ?? 0;
@@ -62,8 +77,8 @@ export class ListRepository {
   // Powers the "to water today" band. Untracked/never-watered plants have a null
   // next-due, so the `<= current_date` comparison naturally excludes them.
   async findDue(userId: string): Promise<Plant[]> {
-    const latest = this.latest.query();
-    const nextDue = this.nextDueExpression(latest);
+    const latest = this.latest.query(userId);
+    const nextDue = nextDueExpression(latest);
     const rows = await this.database
       .select({
         id: plant.id,
@@ -79,7 +94,7 @@ export class ListRepository {
       .leftJoin(latest, eq(latest.plantId, plant.id))
       .where(and(eq(plant.userId, userId), sql`${nextDue} <= current_date`))
       .orderBy(sql`${nextDue} asc`, asc(plant.id))
-      .limit(50);
+      .limit(DUE_PLANTS_LIMIT);
     return rows.map((row) => this.plantMapper.toPlant(row));
   }
 
@@ -99,7 +114,7 @@ export class ListRepository {
         .where(scope)
         .groupBy(genusExpression)
         .orderBy(desc(sql`count(*)`), asc(genusExpression))
-        .limit(30),
+        .limit(GENERA_FACET_LIMIT),
       this.database
         .select({
           withImage:
@@ -122,38 +137,6 @@ export class ListRepository {
     };
   }
 
-  private filters(args: PlantsArgs): SQL[] {
-    const conditions: SQL[] = [];
-    if (args.genus !== undefined && args.genus !== '') {
-      conditions.push(sql`${genusExpression} = lower(${args.genus})`);
-    }
-    if (args.hasImage !== undefined) {
-      conditions.push(
-        args.hasImage
-          ? sql`${plant.imageKey} is not null`
-          : sql`${plant.imageKey} is null`,
-      );
-    }
-    if (args.petSafe === true) {
-      const safeGenera = this.safety.safeGenera();
-      conditions.push(
-        safeGenera.length > 0
-          ? inArray(genusExpression, safeGenera)
-          : sql`false`,
-      );
-    }
-    return conditions;
-  }
-
-  // SQL mirror of WateringScheduleService.nextDue() — keep both in sync so sorting and
-  // the "due today" band match the shown due date.
-  private nextDueExpression(latest: ReturnType<LatestWatering['query']>): SQL {
-    const lastWateredOn = latest.lastWateredOn;
-    const interval = sql`(case when extract(month from ${lastWateredOn}) between 4 and 9 then ${plant.wateringIntervalSummerDays} else ${plant.wateringIntervalWinterDays} end)`;
-    const factor = sql`(case when extract(month from ${lastWateredOn}) in (12, 1, 2) then 1.5 when extract(month from ${lastWateredOn}) in (3, 10, 11) then 1.2 else 1 end)`;
-    return sql`(${lastWateredOn} + round(${interval} * ${factor})::int)`;
-  }
-
   // Vector comes from a co-located embedder, or (public deploy) async via the worker
   // queue — `pending` then means: rank by keyword for now, front retries.
   private async resolveSemantic(
@@ -170,69 +153,6 @@ export class ListRepository {
     }
     const resolved = await this.embedding.resolveQueryEmbedding(userId, search);
     return { vector: resolved.vector, pending: resolved.pending };
-  }
-
-  private buildWhere(
-    userId: string,
-    args: PlantsArgs,
-    relevance: Relevance | undefined,
-    semantic: number[] | undefined,
-  ): SQL | undefined {
-    return and(
-      eq(plant.userId, userId),
-      // Semantic ranks the whole collection, so it skips the keyword filter.
-      semantic !== undefined ? undefined : relevance?.where,
-      ...this.filters(args),
-    );
-  }
-
-  // Needs the joined last-watering column, hence handled here rather than in buildDefaultOrder.
-  private buildOrder(
-    args: PlantsArgs,
-    relevance: Relevance | undefined,
-    semantic: number[] | undefined,
-    latest: ReturnType<LatestWatering['query']>,
-  ): SQL[] {
-    if (semantic !== undefined) {
-      return [this.search.semanticOrder(semantic), asc(plant.id)];
-    }
-    if (args.sort === PlantSortField.WATERING) {
-      return [
-        sql`${this.nextDueExpression(latest)} asc nulls last`,
-        asc(plant.id),
-      ];
-    }
-    return this.buildDefaultOrder(args, relevance);
-  }
-
-  // WATERING and SEMANTIC are handled by buildOrder before reaching here (they
-  // need the joined last-watering column / a resolved embedding).
-  private buildDefaultOrder(
-    args: PlantsArgs,
-    relevance: Relevance | undefined,
-  ): SQL[] {
-    if (
-      args.sort === PlantSortField.RELEVANCE ||
-      args.sort === PlantSortField.SEMANTIC
-    ) {
-      // Order by relevance while searching; fall back to newest-first when
-      // simply browsing the collection.
-      const primary =
-        relevance !== undefined ? desc(relevance.rank) : desc(plant.createdAt);
-      return [primary, asc(plant.id)];
-    }
-
-    const column = {
-      [PlantSortField.RELEVANCE]: plant.createdAt,
-      [PlantSortField.SEMANTIC]: plant.createdAt,
-      [PlantSortField.NAME]: plant.name,
-      [PlantSortField.SPECIES]: plant.species,
-      [PlantSortField.CREATED_AT]: plant.createdAt,
-      [PlantSortField.WATERING]: plant.createdAt,
-    }[args.sort];
-    const primary =
-      args.direction === SortDirection.DESC ? desc(column) : asc(column);
-    return [primary, asc(plant.id)];
   }
 
   // Window `count(*) over()` reports the filtered total in the same round-trip; the 1:1

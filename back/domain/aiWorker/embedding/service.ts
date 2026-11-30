@@ -8,20 +8,15 @@ import {
 import { plant } from '../../plant/schema';
 import { RecognitionJobRepository } from '../job/repository';
 import { WorkerTokenRepository } from '../token/repository';
-
-const CACHE_TTL_MS = 15 * 60 * 1000;
-const CACHE_MAX = 500;
+import { embeddingTextOf } from './embedding-text';
+import { QueryEmbeddingCache } from './query-cache';
+import type { PlantEmbeddingRequest } from './type';
 
 // Embeds queries and keeps plant embeddings populated: direct AiService when co-located
 // (local full-stack), else routed through the job queue (shared hosting, NAT blocks the worker).
 @Injectable()
 export class SemanticEmbeddingService {
-  // A small LRU-ish cache of query text -> vector so a repeated search (and the
-  // front's retry while a job is in flight) resolves without re-embedding.
-  private readonly queryCache = new Map<
-    string,
-    { vector: number[]; at: number }
-  >();
+  private readonly queryCache = new QueryEmbeddingCache();
 
   constructor(
     @Inject(DATABASE) private readonly database: Database,
@@ -41,7 +36,7 @@ export class SemanticEmbeddingService {
       return { pending: false };
     }
 
-    const cached = this.readCache(key);
+    const cached = this.queryCache.read(key);
     if (cached !== undefined) {
       return { vector: cached, pending: false };
     }
@@ -49,7 +44,7 @@ export class SemanticEmbeddingService {
     // Co-located embedder (local full-stack): embed inline and cache it.
     const direct = await this.ai.embed(text);
     if (direct !== undefined) {
-      this.writeCache(key, direct);
+      this.queryCache.write(key, direct);
       return { vector: direct, pending: false };
     }
 
@@ -64,18 +59,18 @@ export class SemanticEmbeddingService {
   // query cache — using what the completed job recorded.
   async applyEmbeddingResult(
     userId: string,
-    target: { plantId: string | null; inputText: string | null },
+    target: { plantId?: string; inputText?: string },
     vector: number[],
   ): Promise<void> {
-    if (target.plantId !== null) {
+    if (target.plantId !== undefined) {
       await this.database
         .update(plant)
         .set({ embedding: vector })
         .where(and(eq(plant.id, target.plantId), eq(plant.userId, userId)));
       return;
     }
-    if (target.inputText !== null) {
-      this.writeCache(target.inputText.trim().toLowerCase(), vector);
+    if (target.inputText !== undefined) {
+      this.queryCache.write(target.inputText.trim().toLowerCase(), vector);
     }
   }
 
@@ -101,56 +96,17 @@ export class SemanticEmbeddingService {
     return this.jobs.enqueuePlantEmbedding(
       userId,
       next.id,
-      this.plantText(next),
+      embeddingTextOf({ ...next, description: next.description ?? undefined }),
     );
   }
 
   // Queue one plant's (re)embedding — used on create/update when there is no
   // co-located embedder, so the worker keeps it fresh.
-  async enqueuePlant(
-    userId: string,
-    plantId: string,
-    name: string,
-    species: string,
-    description: string | null,
-  ): Promise<void> {
+  async enqueuePlant(request: PlantEmbeddingRequest): Promise<void> {
     await this.jobs.enqueuePlantEmbedding(
-      userId,
-      plantId,
-      this.plantText({ name, species, description }),
+      request.userId,
+      request.plantId,
+      embeddingTextOf(request),
     );
-  }
-
-  private plantText(row: {
-    name: string;
-    species: string;
-    description: string | null;
-  }): string {
-    return [row.name, row.species, row.description]
-      .filter((part): part is string => part !== null && part !== '')
-      .join('. ');
-  }
-
-  private readCache(key: string): number[] | undefined {
-    const hit = this.queryCache.get(key);
-    if (hit === undefined) {
-      return undefined;
-    }
-    if (Date.now() - hit.at > CACHE_TTL_MS) {
-      this.queryCache.delete(key);
-      return undefined;
-    }
-    return hit.vector;
-  }
-
-  private writeCache(key: string, vector: number[]): void {
-    // Bounded: drop the oldest insertion when full (Map keeps insertion order).
-    if (this.queryCache.size >= CACHE_MAX) {
-      for (const oldest of this.queryCache.keys()) {
-        this.queryCache.delete(oldest);
-        break;
-      }
-    }
-    this.queryCache.set(key, { vector, at: Date.now() });
   }
 }

@@ -2,7 +2,7 @@
 defineI18nRoute({ paths: { fr: '/mes-plantes', en: '/my-plants' } });
 
 const { isAuthReady, isLoggedIn } = useAuth();
-const { isOpen: isAuthDialogOpen, open: openAuthDialog } = useAuthDialog();
+const { open: openAuthDialog } = useAuthDialog();
 
 const {
   search,
@@ -27,56 +27,17 @@ const {
   waterFromList,
 } = usePlantCollection();
 
-const isFormOpen = ref(false);
-const editingPlant = ref<Plant | null>(null);
+const { isFormOpen, editingPlant, deletingPlant, openCreate, openEdit } = usePlantDialogs();
 
-const openCreate = (): void => {
-  editingPlant.value = null;
-  isFormOpen.value = true;
-};
+const { onSaved, onDeleted } = usePlantListSync({ plants, page, refresh, refreshFacets });
 
-const openEdit = (plant: Plant): void => {
-  editingPlant.value = plant;
-  isFormOpen.value = true;
-};
+const toolbar = useTemplateRef<{ focusSearch: () => void }>('toolbar');
 
-const onSaved = async (): Promise<void> => {
-  await Promise.all([refresh(), refreshFacets()]);
-};
-
-const deletingPlant = ref<Plant | null>(null);
-
-const onDeleted = async (): Promise<void> => {
-  void refreshFacets();
-  // The row is already gone (optimistic removal). If that emptied a later page,
-  // step back one; otherwise reconcile the current page with the server.
-  if (plants.value.length === 0 && page.value > 1) {
-    page.value -= 1;
-  } else {
-    await refresh();
-  }
-};
-
-const isHelpOpen = ref(false);
-const toolbar = ref<{ focusSearch: () => void } | null>(null);
-
-// A dialog is open — hover/page shortcuts should stay out of its way.
-const isBlocked = computed(
-  (): boolean =>
-    !isLoggedIn.value ||
-    isFormOpen.value ||
-    deletingPlant.value !== null ||
-    isAuthDialogOpen.value ||
-    isHelpOpen.value,
-);
-
-usePlantShortcuts({
+const { isHelpOpen, isBlocked } = usePlantPageShortcuts({
   create: openCreate,
-  search: (): void => toolbar.value?.focusSearch(),
-  help: (): void => {
-    isHelpOpen.value = true;
-  },
-  blocked: (): boolean => isBlocked.value,
+  focusSearch: (): void => toolbar.value?.focusSearch(),
+  isFormOpen,
+  deletingPlant,
 });
 </script>
 
@@ -96,24 +57,26 @@ usePlantShortcuts({
             <p class="text-muted mt-3 text-lg">{{ $t('plant.subtitle') }}</p>
           </div>
           <div class="flex items-center gap-2">
-            <UButton
-              icon="i-lucide-keyboard"
-              color="neutral"
-              variant="ghost"
-              class="hidden sm:inline-flex"
+            <UiPlainButton
+              square
+              class="max-sm:hidden"
               :aria-label="$t('plant.shortcuts.title')"
               :title="$t('plant.shortcuts.hint')"
               @click="isHelpOpen = true"
-            />
-            <UButton icon="i-lucide-plus" size="lg" @click="openCreate">
+            >
+              <UIcon name="i-lucide-keyboard" class="size-5 shrink-0" aria-hidden="true" />
+            </UiPlainButton>
+            <UiPlainButton variant="solid" size="lg" @click="openCreate">
+              <UIcon name="i-lucide-plus" class="size-5 shrink-0" aria-hidden="true" />
               {{ $t('plant.add') }}
-            </UButton>
+            </UiPlainButton>
           </div>
         </header>
       </UiAnimationReveal>
 
       <div v-if="hasError" class="flex flex-col items-start gap-4">
         <UAlert
+          role="alert"
           color="error"
           variant="soft"
           icon="i-lucide-triangle-alert"

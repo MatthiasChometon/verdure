@@ -10,16 +10,8 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
+import { MAX_CONTEXT_FIELD, MAX_MESSAGE, MIN_MESSAGE } from './constants';
 import { BugSeverity, BugStatus } from './enum';
-
-// Long enough to say something, short enough that the column cannot be used as
-// storage. "It doesn't work" is ten characters and is still a real report.
-const MIN_MESSAGE = 10;
-const MAX_MESSAGE = 2000;
-
-// The browser fills these in. They are still validated: they arrive from a
-// client, and a client is never a reason to trust a string.
-const MAX_CONTEXT_FIELD = 400;
 
 @InputType()
 export class BugContextInput {

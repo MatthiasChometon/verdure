@@ -1,15 +1,5 @@
-import type { ComputedRef } from 'vue';
-import type { BugReportsQuery } from '#gql';
 import { BugStatus } from '#gql/default';
-
-type Report = BugReportsQuery['bugReports'][number];
-
-type UseBugReportsAdmin = {
-  reports: ComputedRef<Report[]>;
-  hasError: ComputedRef<boolean>;
-  setStatus: (id: string, status: BugStatus) => Promise<void>;
-  setBlocked: (reportId: string, blocked: boolean) => Promise<void>;
-};
+import type { BugReport, UseBugReportsAdmin } from '../types/bugReport.type';
 
 // Admin bug-report inbox: reports (admins only) plus status and blocked-reporter
 // moderation actions, each reconciling the list afterwards.
@@ -18,19 +8,20 @@ export const useBugReportsAdmin = (): UseBugReportsAdmin => {
 
   // No try/catch: useAsyncData captures failures into `error` while `default` keeps
   // `data` a list either way — swallowing errors would hide a failure silently.
-  const { data, error, refresh } = useAsyncData(
+  const { data, error, status, refresh } = useAsyncData(
     'bug:reports',
-    async (): Promise<Report[]> => {
+    async (): Promise<BugReport[]> => {
       if (!isAdmin.value) {
         return [];
       }
       const result = await GqlBugReports();
       return result.bugReports;
     },
-    { server: false, watch: [isAdmin], default: (): Report[] => [] },
+    { server: false, watch: [isAdmin], default: (): BugReport[] => [] },
   );
-  const reports = computed((): Report[] => data.value ?? []);
+  const reports = computed((): BugReport[] => data.value ?? []);
   const hasError = computed((): boolean => Boolean(error.value));
+  const isLoading = computed((): boolean => status.value === 'pending' || status.value === 'idle');
 
   const statusId = ref('');
   const statusValue = ref<BugStatus>(BugStatus.NEW);
@@ -62,5 +53,12 @@ export const useBugReportsAdmin = (): UseBugReportsAdmin => {
     }
   };
 
-  return { reports, hasError, setStatus, setBlocked };
+  // A moderation click that failed must not look like it worked: the list would just
+  // stay as it was.
+  const actionFailed = computed((): boolean =>
+    Boolean(setStatusError.value || setBlockedError.value),
+  );
+  const reload = (): Promise<void> => refresh();
+
+  return { reports, hasError, isLoading, actionFailed, reload, setStatus, setBlocked };
 };

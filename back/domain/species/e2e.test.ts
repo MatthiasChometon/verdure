@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { SpeciesTestHarness } from './harness';
+import { SpeciesTestHarness } from './testing/harness';
 
 describe('Species GraphQL (e2e)', () => {
   const harness = new SpeciesTestHarness();
@@ -29,6 +29,21 @@ describe('Species GraphQL (e2e)', () => {
   it('ignores a search shorter than two characters', async () => {
     harness.gbif.matches = [{ key: 1, name: 'Aloe vera' }];
     expect(await harness.suggest('a')).toEqual([]);
+  });
+
+  it('answers from the local index without calling GBIF', async () => {
+    await harness.seed('Monstera deliciosa');
+    harness.gbif.matches = [{ key: 9, name: 'Not consulted' }];
+
+    expect(await harness.suggest('Monstera')).toEqual(['Monstera deliciosa']);
+    expect(harness.gbif.queries).toEqual([]);
+  });
+
+  it('rejects a search longer than the allowed length', async () => {
+    const response = await harness.suggestResponse('a'.repeat(101));
+
+    expect(response.json<{ errors?: unknown[] }>().errors).toBeDefined();
+    expect(harness.gbif.queries).toEqual([]);
   });
 
   it('rejects an unauthenticated suggestions query', async () => {

@@ -1,16 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq, gt } from 'drizzle-orm';
+import { insertedRow } from '../../../infrastructure/database/inserted-row';
 import {
   DATABASE,
   type Database,
 } from '../../../infrastructure/database/token';
+import { ONLINE_WINDOW_SECONDS } from './constants';
 import { IssuedWorkerToken, WorkerToken } from './model';
 import { workerToken } from './schema';
 import { WorkerTokenService } from './service';
-
-// FALLBACK only, for an unclean drop (PC sleeping) — a clean drop is caught immediately
-// via the long-poll's connection close (see markOffline / the worker channel).
-const ONLINE_WINDOW_SECONDS = 40;
 
 @Injectable()
 export class WorkerTokenRepository {
@@ -24,10 +22,12 @@ export class WorkerTokenRepository {
     label: string | undefined,
   ): Promise<IssuedWorkerToken> {
     const { plain, hash } = this.tokens.generate();
-    const [created] = await this.database
-      .insert(workerToken)
-      .values({ userId, tokenHash: hash, label: label ?? null })
-      .returning({ id: workerToken.id, label: workerToken.label });
+    const created = insertedRow(
+      await this.database
+        .insert(workerToken)
+        .values({ userId, tokenHash: hash, label: label ?? null })
+        .returning({ id: workerToken.id, label: workerToken.label }),
+    );
     return { id: created.id, label: created.label, token: plain };
   }
 
@@ -77,7 +77,7 @@ export class WorkerTokenRepository {
       })
       .from(workerToken)
       .where(eq(workerToken.userId, userId))
-      .orderBy(desc(workerToken.createdAt));
+      .orderBy(desc(workerToken.createdAt), desc(workerToken.id));
     const threshold = Date.now() - ONLINE_WINDOW_SECONDS * 1000;
     return rows.map((row) => ({
       id: row.id,

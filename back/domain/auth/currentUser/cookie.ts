@@ -1,9 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { STATE_MAX_AGE, TOKEN_MAX_AGE } from './constants';
 import { TokenCookieOptions } from './type';
-
-const TOKEN_MAX_AGE = 7 * 24 * 60 * 60;
-const STATE_MAX_AGE = 10 * 60;
 
 // Names and serialisation options for the auth cookies, in one place so the
 // guard, resolver and controllers all agree on them.

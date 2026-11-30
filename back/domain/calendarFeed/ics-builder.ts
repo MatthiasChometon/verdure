@@ -1,30 +1,5 @@
-export type FeedEvent = {
-  // Stable per plant+task (not a fresh UUID per fetch): subscribed calendars
-  // re-fetch this feed periodically and match VEVENTs by UID, so a stable id
-  // lets the due date update in place instead of piling up duplicates.
-  uid: string;
-  title: string;
-  description: string;
-  dueOn: string;
-};
-
-const escapeText = (text: string): string =>
-  text
-    .replaceAll('\\', '\\\\')
-    .replaceAll(';', '\\;')
-    .replaceAll(',', '\\,')
-    .replaceAll('\n', '\\n');
-
-const toIcsDate = (isoDate: string): string => isoDate.replaceAll('-', '');
-
-const addDays = (isoDate: string, days: number): string => {
-  const date = new Date(`${isoDate}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-};
-
-const nowIcsStamp = (): string =>
-  `${new Date().toISOString().slice(0, 19).replaceAll(/[-:]/g, '')}Z`;
+import { addDays, escapeText, nowIcsStamp, toIcsDate } from './ics-date';
+import type { FeedEvent } from './type';
 
 // DTEND is exclusive, so a one-day all-day event ends the day after it starts.
 const vevent = (event: FeedEvent): string[] => [

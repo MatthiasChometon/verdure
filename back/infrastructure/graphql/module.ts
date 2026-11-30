@@ -3,6 +3,9 @@ import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
+import { formatGraphqlError } from '../errors/graphql-error';
+import { MAX_QUERY_DEPTH } from './constants';
+import { depthLimit } from './depth-limit';
 
 @Module({
   imports: [
@@ -10,7 +13,7 @@ import { GraphQLModule } from '@nestjs/graphql';
       driver: ApolloDriver,
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
+      useFactory: (config: ConfigService): ApolloDriverConfig => ({
         autoSchemaFile: join(
           process.cwd(),
           'infrastructure/graphql/schema.gql',
@@ -19,6 +22,14 @@ import { GraphQLModule } from '@nestjs/graphql';
         // Off unless explicitly asked for (a deployed API shouldn't map its own
         // attack surface); front codegen introspects a dev/build instance instead.
         introspection: config.get<string>('GRAPHQL_INTROSPECTION') === 'true',
+        playground: false,
+        includeStacktraceInErrorResponses: false,
+        // The driver would otherwise map HttpExceptions itself, with fewer codes.
+        autoTransformHttpErrors: false,
+        formatError: formatGraphqlError,
+        // No automatic persisted queries: their cache is unbounded by default.
+        persistedQueries: false,
+        validationRules: [depthLimit(MAX_QUERY_DEPTH)],
       }),
     }),
   ],

@@ -1,11 +1,10 @@
 import { Injectable } from '@nestjs/common';
+import {
+  DEEP_DORMANCY_FACTOR,
+  GROWING_FACTOR,
+  SHOULDER_FACTOR,
+} from './constants';
 import { WateringSeason } from './type';
-
-// Stretches a plant's own interval into a finer month-level gradient on top of the
-// coarse summer/winter rhythm: dormancy slows most, shoulder months a little.
-const DEEP_DORMANCY_FACTOR = 1.5;
-const SHOULDER_FACTOR = 1.2;
-const GROWING_FACTOR = 1;
 
 @Injectable()
 export class WateringScheduleService {

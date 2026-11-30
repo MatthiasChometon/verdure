@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PlantTestHarness } from '../../plant/harness';
+import { PlantTestHarness } from '../../plant/testing/harness';
 
 type Advice = {
   speciesAdvice: {

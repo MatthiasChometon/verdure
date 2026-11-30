@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { ADMIN_EMAIL, BugReportTestHarness, READER_EMAIL } from './harness';
+import {
+  ADMIN_EMAIL,
+  BugReportTestHarness,
+  READER_EMAIL,
+} from './testing/harness';
+import { graphqlDocument } from '../../infrastructure/testing/graphql-document';
 
 const REPORT_IMAGE = `
   mutation ($input: ReportBugInput!) {
@@ -20,8 +25,8 @@ const REPORT = `
   }
 `;
 const LIST = `query { bugReports { id message status reportedBy createdAt } }`;
-const BLOCK = `mutation ($input: BlockReporterInput!) { blockReporter(input: $input) }`;
-const SET_STATUS = `mutation ($input: BugStatusInput!) { setBugStatus(input: $input) { id status } }`;
+const BLOCK = graphqlDocument('domain/bugReport/testing/blockReporter');
+const SET_STATUS = graphqlDocument('domain/bugReport/testing/setBugStatus');
 
 const reportOf = (
   page: string,
@@ -110,11 +115,49 @@ describe('bug reports (e2e)', () => {
       reportOf('/', 'La connexion Google échoue.'),
     );
 
+    await harness.announced();
     const announcement = harness.mail.messages.at(-1);
     expect(harness.mail.messages).toHaveLength(1);
     expect(announcement?.to).toBe(ADMIN_EMAIL);
     expect(announcement?.subject).toContain('Gênant');
     expect(announcement?.text).toContain('échoue');
+  });
+
+  it('answers without waiting for the announcement to leave', async () => {
+    let release!: () => void;
+    harness.mail.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    const data = await harness.graphql<{ reportBug: { id: string } }>(
+      REPORT,
+      harness.readerToken,
+      reportOf('/', 'Le serveur de courriel est très lent.'),
+    );
+
+    expect(data.reportBug.id).toBeDefined();
+    expect(harness.mail.messages).toHaveLength(0);
+    release();
+    await harness.announced();
+    expect(harness.mail.messages).toHaveLength(1);
+  });
+
+  it('keeps the report when the mail server is down', async () => {
+    harness.mail.failure = new Error('SMTP is down');
+
+    const data = await harness.graphql<{ reportBug: { id: string } }>(
+      REPORT,
+      harness.readerToken,
+      reportOf('/', 'Le courriel ne partira pas, mais le reste oui.'),
+    );
+    await harness.announced();
+
+    expect(harness.mail.messages).toHaveLength(0);
+    const list = await harness.graphql<{ bugReports: { id: string }[] }>(
+      LIST,
+      harness.adminToken,
+    );
+    expect(list.bugReports.map(({ id }) => id)).toEqual([data.reportBug.id]);
   });
 
   it('turns away somebody who is not signed in', async () => {
@@ -143,6 +186,7 @@ describe('bug reports (e2e)', () => {
       );
     }
 
+    await harness.announced();
     // Three notices, five reports: what is spammable is attention, not storage.
     expect(harness.mail.messages).toHaveLength(3);
     const list = await harness.graphql<{ bugReports: unknown[] }>(
@@ -164,6 +208,7 @@ describe('bug reports (e2e)', () => {
       reportOf('/', 'Le deuxième de la soirée.'),
     );
 
+    await harness.announced();
     expect(harness.mail.messages.at(-1)?.text).toContain('24 h : 2');
   });
 
@@ -211,11 +256,11 @@ describe('bug reports (e2e)', () => {
 
   it('tells the front whether to offer the reports at all', async () => {
     const reader = await harness.graphql<{ amIAdmin: boolean }>(
-      'query { amIAdmin }',
+      graphqlDocument('domain/bugReport/testing/amIAdmin'),
       harness.readerToken,
     );
     const admin = await harness.graphql<{ amIAdmin: boolean }>(
-      'query { amIAdmin }',
+      graphqlDocument('domain/bugReport/testing/amIAdmin'),
       harness.adminToken,
     );
 

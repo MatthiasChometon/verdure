@@ -1,6 +1,5 @@
-type UseImageUpload = {
-  upload: (file: File) => Promise<string>;
-};
+import { STORAGE_MAX_SIDE } from '../constants';
+import type { UseImageUpload } from '../types/image-upload.type';
 
 // `key` keeps each call site's useFetch entry apart, so two uploads never
 // share one another's pending/error state even on the same endpoint.
@@ -9,16 +8,12 @@ export const useImageUpload = (
   fileBaseName: string,
   key: string,
 ): UseImageUpload => {
-  // A phone capture is ~12 MP; 1280px on the longest side stays crisp for any
-  // card/timeline/thumbnail at a fraction of the weight.
-  const STORAGE_MAX_SIDE = 1280;
-
   const payload = ref<FormData | null>(null);
   const {
     data: result,
     error,
     execute: runUpload,
-  } = useApi<{ key: string }>(endpoint, { method: 'POST', body: payload, key });
+  } = useApi<{ key: string }>(endpoint, { method: 'post', body: payload, key });
 
   // WebP when the browser can encode it (smaller), JPEG otherwise — never PNG.
   const buildPayload = async (file: File): Promise<FormData> => {

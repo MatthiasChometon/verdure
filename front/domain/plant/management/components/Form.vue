@@ -1,126 +1,22 @@
 <script setup lang="ts">
-const { plant = null } = defineProps<{ plant?: Plant | null }>();
+const { plant = undefined } = defineProps<{ plant?: Plant | undefined }>();
 
 const { nameMaxLength, descriptionMaxLength } = usePlantConstraints();
 
 const emit = defineEmits<{ saved: [] }>();
 
-const isEditing = plant !== null;
+const isEditing = plant !== undefined;
 
-const name = ref(plant?.name ?? '');
-const species = ref(plant?.species ?? '');
-const description = ref(plant?.description ?? '');
-const file = ref<File | null>(null);
+const { fields, safety, advicePending, nameCounter, descriptionCounter } = usePlantForm(plant);
+const { name, species, description, file, summerDays, winterDays, lastWateredOn } = fields;
 
-const summerDays = ref<number | null>(plant?.wateringIntervalSummerDays ?? null);
-const winterDays = ref<number | null>(plant?.wateringIntervalWinterDays ?? null);
-const lastWateredOn = ref<string | null>(plant?.lastWateredOn ?? null);
+const { suggestingName, suggestName } = usePlantNameSuggestion(name, species);
 
-// Identifying a species — or picking one — fills the form: its watering rhythm
-// prefilled, its toxicity previewed. Everything stays editable afterwards.
-const { watering, safety, pending: advicePending, load: loadAdvice } = useSpeciesAdvice(species);
-
-const applyWateringDefaults = (): void => {
-  if (watering.value === null) {
-    return;
-  }
-  summerDays.value = watering.value.summerDays;
-  winterDays.value = watering.value.winterDays;
-  if (lastWateredOn.value === null) {
-    lastWateredOn.value = todayIso();
-  }
-};
-
-const prefillFromSpecies = async (): Promise<void> => {
-  await loadAdvice();
-  applyWateringDefaults();
-};
-
-watch(species, (next, previous): void => {
-  if (next.trim() === '' || next === previous) {
-    return;
-  }
-  void prefillFromSpecies();
-});
-
-// Editing an existing plant: preview its toxicity on open without overwriting the
-// intervals the user already saved (the watch only reacts to an actual change).
-onMounted((): void => {
-  if (species.value.trim() !== '') {
-    void loadAdvice();
-  }
-});
-
-const nameCount = computed((): string => `${name.value.length}/${nameMaxLength}`);
-const nameAtMax = computed((): boolean => name.value.length >= nameMaxLength);
-const descriptionCount = computed(
-  (): string => `${description.value.length}/${descriptionMaxLength}`,
-);
-const descriptionAtMax = computed((): boolean => description.value.length >= descriptionMaxLength);
-
-const { locale } = useNuxtApp().$i18n;
-
-// Suggest a fun nickname (a pun on the species when one is picked) in the user's
-// language, guaranteed unique in their collection. Re-clickable for another one.
-const { status: nameStatus, execute: runSuggestName } = useQuery(
-  'plant-name-suggest',
-  async (): Promise<string | null> => {
-    const result = await GqlSuggestPlantName({
-      species: species.value.trim() === '' ? null : species.value,
-      lang: locale.value,
-    });
-    const suggested = result.suggestPlantName ?? null;
-    if (suggested !== null) {
-      name.value = suggested;
-    }
-    return suggested;
-  },
-);
-const suggestingName = computed((): boolean => nameStatus.value === 'pending');
-
-const { upload: uploadImage } = useImageUpload(
-  '/uploads/plant-image',
-  'plant',
-  'plant-image-upload',
-);
-
-const {
-  status: saveStatus,
-  error: saveError,
-  execute: executeSave,
-} = useMutation(async (): Promise<void> => {
-  const imageKey = file.value === null ? null : await uploadImage(file.value);
-  const base = {
-    name: name.value,
-    species: species.value,
-    description: description.value.trim() || null,
-    imageKey,
-    wateringIntervalSummerDays: summerDays.value,
-    wateringIntervalWinterDays: winterDays.value,
-  };
-
-  let plantId: string;
-  if (plant === null) {
-    const { createPlant } = await GqlCreatePlant({ input: base });
-    plantId = createPlant.id;
-  } else {
-    await GqlUpdatePlant({ input: { id: plant.id, ...base } });
-    plantId = plant.id;
-  }
-
-  // Anchor the watering cycle when tracking is enabled and the reference date
-  // was set or changed — a no-op edit does not add a spurious watering.
-  const anchorChanged = lastWateredOn.value !== (plant?.lastWateredOn ?? null);
-  if (summerDays.value !== null && lastWateredOn.value !== null && anchorChanged) {
-    await GqlWaterPlant({ input: { plantId, wateredOn: lastWateredOn.value } });
-  }
-});
-
-const submitting = computed((): boolean => saveStatus.value === 'pending');
+const { submitting, failed, save } = usePlantSave(plant, fields);
 
 const submit = async (): Promise<void> => {
-  await executeSave();
-  if (!saveError.value) {
+  await save();
+  if (!failed.value) {
     emit('saved');
   }
 };
@@ -130,8 +26,11 @@ const submit = async (): Promise<void> => {
   <form class="flex flex-col gap-4" @submit.prevent="submit">
     <UFormField :label="$t('plant.form.name')" required>
       <template #hint>
-        <span class="text-xs tabular-nums" :class="nameAtMax ? 'text-warning' : 'text-dimmed'">
-          {{ nameCount }}
+        <span
+          class="text-xs tabular-nums"
+          :class="nameCounter.atMax ? 'text-warning' : 'text-dimmed'"
+        >
+          {{ nameCounter.text }}
         </span>
       </template>
       <div class="flex items-center gap-2">
@@ -150,7 +49,7 @@ const submit = async (): Promise<void> => {
           :loading="suggestingName"
           :aria-label="$t('plant.form.suggestName')"
           :title="$t('plant.form.suggestName')"
-          @click="() => runSuggestName()"
+          @click="suggestName"
         />
       </div>
     </UFormField>
@@ -163,9 +62,9 @@ const submit = async (): Promise<void> => {
       <template #hint>
         <span
           class="text-xs tabular-nums"
-          :class="descriptionAtMax ? 'text-warning' : 'text-dimmed'"
+          :class="descriptionCounter.atMax ? 'text-warning' : 'text-dimmed'"
         >
-          {{ descriptionCount }}
+          {{ descriptionCounter.text }}
         </span>
       </template>
       <UTextarea
@@ -179,7 +78,7 @@ const submit = async (): Promise<void> => {
 
     <PlantImageField
       v-model="file"
-      :initial-url="plant?.imageUrl ?? null"
+      :initial-url="plant?.imageUrl ?? undefined"
       @identified="species = $event"
     />
 
@@ -190,7 +89,8 @@ const submit = async (): Promise<void> => {
     />
 
     <UAlert
-      v-if="saveError"
+      v-if="failed"
+      role="alert"
       color="error"
       variant="soft"
       icon="i-lucide-triangle-alert"

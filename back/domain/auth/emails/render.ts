@@ -1,22 +1,23 @@
 import { convert } from 'html-to-text';
-import { createSSRApp } from 'vue';
+import { type Component, createSSRApp } from 'vue';
 import { renderToString } from '@vue/server-renderer';
 import { createI18n } from 'vue-i18n';
 import en from './i18n/en.json';
 import fr from './i18n/fr.json';
+import type {
+  EmailName,
+  EmailProps,
+  RenderedEmail,
+} from '../emailAndPassword/type';
 import PasswordReset from './templates/PasswordReset.vue';
 import PasswordResetGoogle from './templates/PasswordResetGoogle.vue';
 import Verification from './templates/Verification.vue';
 
-const templates = {
+const templates: Record<EmailName, Component> = {
   verification: Verification,
   passwordReset: PasswordReset,
   passwordResetGoogle: PasswordResetGoogle,
 };
-
-export type EmailName = keyof typeof templates;
-export type EmailProps = { name: string; url: string };
-export type RenderedEmail = { subject: string; html: string; text: string };
 
 // Bundled by Vite (pnpm build:emails) into ./dist/render.cjs and loaded by the
 // back through domain/auth/emails/index.ts.

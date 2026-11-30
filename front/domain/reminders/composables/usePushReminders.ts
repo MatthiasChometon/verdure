@@ -1,22 +1,6 @@
-import type { ComputedRef, Ref } from 'vue';
 import type { PushSubscriptionInput } from '#gql';
-
-type UsePushReminders = {
-  // The browser exposes the Notification + Push APIs at all.
-  isSupported: ComputedRef<boolean>;
-  // The back has VAPID configured (a public key to subscribe with).
-  isConfigured: ComputedRef<boolean>;
-  // A push subscription exists for this device.
-  isSubscribed: Ref<boolean>;
-  permission: Ref<NotificationPermission>;
-  isBusy: Ref<boolean>;
-  // The current state has been read (public key + existing subscription).
-  isReady: Ref<boolean>;
-  // The last enable/disable failed for a reason other than a denied permission.
-  failed: Ref<boolean>;
-  refreshState: () => Promise<void>;
-  toggle: (enabled: boolean) => Promise<void>;
-};
+import type { UsePushReminders } from '../types/pushReminders.type';
+import { inputOf } from '../utils/inputOf';
 
 // Orchestrates watering reminders (subscribe state, permission, mutations); raw
 // service-worker/Push plumbing lives in usePushSubscription. Per-device state, in local refs.
@@ -29,22 +13,24 @@ export const usePushReminders = (): UsePushReminders => {
 
   const push = usePushSubscription();
 
-  // The application server key: null until loaded, or when the back has no VAPID
+  // The application server key: undefined until loaded, or when the back has no VAPID
   // configured (push disabled server-side → the toggle shows "unavailable").
   const { data: keyData, refresh: refreshKey } = useQuery('web-push-public-key', () =>
     GqlWebPushPublicKey(),
   );
-  const publicKey = computed((): string | null => keyData.value?.webPushPublicKey ?? null);
-  const isConfigured = computed((): boolean => publicKey.value !== null);
+  const publicKey = computed(
+    (): string | undefined => keyData.value?.webPushPublicKey ?? undefined,
+  );
+  const isConfigured = computed((): boolean => publicKey.value !== undefined);
 
-  const subscriptionInput = ref<PushSubscriptionInput | null>(null);
+  const subscriptionInput = ref<PushSubscriptionInput>();
   const { execute: runSubscribe, error: subscribeError } = useMutation(() =>
-    GqlSubscribeToPush({ input: subscriptionInput.value! }),
+    GqlSubscribeToPush({ input: inputOf(subscriptionInput.value) }),
   );
 
-  const endpointToDrop = ref('');
-  const { execute: runUnsubscribe } = useMutation(() =>
-    GqlUnsubscribeFromPush({ endpoint: endpointToDrop.value }),
+  const endpointToDrop = ref<string>();
+  const { execute: runUnsubscribe, error: unsubscribeError } = useMutation(() =>
+    GqlUnsubscribeFromPush({ endpoint: inputOf(endpointToDrop.value) }),
   );
 
   const refreshState = async (): Promise<void> => {
@@ -56,7 +42,7 @@ export const usePushReminders = (): UsePushReminders => {
     }
     permission.value = Notification.permission;
     await refreshKey();
-    isSubscribed.value = (await push.current()) !== null;
+    isSubscribed.value = (await push.current()) !== undefined;
     isReady.value = true;
   };
 
@@ -73,11 +59,12 @@ export const usePushReminders = (): UsePushReminders => {
   };
 
   const enable = async (): Promise<void> => {
-    if (!isConfigured.value || !(await grantNotificationPermission())) {
+    const key = publicKey.value;
+    if (key === undefined || !(await grantNotificationPermission())) {
       return;
     }
-    const input = await push.create(publicKey.value!);
-    if (input === null) {
+    const input = await push.create(key);
+    if (input === undefined) {
       failed.value = true;
       return;
     }
@@ -92,9 +79,13 @@ export const usePushReminders = (): UsePushReminders => {
 
   const disable = async (): Promise<void> => {
     const endpoint = await push.drop();
-    if (endpoint !== null) {
+    if (endpoint !== undefined) {
       endpointToDrop.value = endpoint;
       await runUnsubscribe();
+      if (unsubscribeError.value) {
+        // The browser subscription is gone but the back still holds it: say so.
+        failed.value = true;
+      }
     }
     isSubscribed.value = false;
   };
