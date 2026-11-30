@@ -1,20 +1,5 @@
-import type { Ref } from 'vue';
 import { RecognitionStatus } from '#gql/default';
-
-type DiagnosisDeps = {
-  plantId: Ref<string>;
-  aiOnline: Ref<boolean>;
-  checkWorker: () => Promise<void>;
-};
-
-type UsePlantDiagnosis = {
-  busy: Ref<boolean>;
-  failed: Ref<boolean>;
-  offline: Ref<boolean>;
-  diagnosis: Ref<string | undefined>;
-  reset: () => void;
-  diagnose: () => Promise<void>;
-};
+import { DIAGNOSIS_POLLING } from '../constants';
 
 // Diagnosis is local-only (private VLM) — no cloud fallback, so surface it plainly
 // when no worker is connected rather than silently doing nothing.
@@ -23,11 +8,6 @@ export const usePlantDiagnosis = ({
   aiOnline,
   checkWorker,
 }: DiagnosisDeps): UsePlantDiagnosis => {
-  const POLL_INTERVAL_MS = 800;
-  // Cover a cold worker start (ComfyUI + vision model load) plus a longer
-  // generation than a plain identify — ~3 minutes.
-  const MAX_POLLS = 220;
-
   const { pollUntilSettled } = usePolling();
 
   const busy = ref(false);
@@ -71,8 +51,8 @@ export const usePlantDiagnosis = ({
   const pollJob = async (jobId: string): Promise<string | undefined> => {
     pollId.value = jobId;
     const settled = await pollUntilSettled(readJob, {
-      intervalMs: POLL_INTERVAL_MS,
-      maxPolls: MAX_POLLS,
+      intervalMs: DIAGNOSIS_POLLING.intervalMs,
+      maxPolls: DIAGNOSIS_POLLING.maxPolls,
     });
     return settled?.diagnosis;
   };

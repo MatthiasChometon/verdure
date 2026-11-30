@@ -1,22 +1,9 @@
 import type { DropdownMenuItem } from '@nuxt/ui';
-import type { ComputedRef, Ref } from 'vue';
-
-export type IdentifyMode = 'auto' | 'cloud' | 'local';
-export type EffectiveEngine = 'local' | 'cloud' | 'offline';
-
-type UseIdentifyEngine = {
-  mode: Ref<IdentifyMode>;
-  effectiveEngine: ComputedRef<EffectiveEngine>;
-  modeItems: ComputedRef<DropdownMenuItem[]>;
-  aiOnline: Ref<boolean>;
-  checkWorker: () => Promise<void>;
-};
+import { IDENTIFY_MODE_STORAGE_KEY } from '../constants';
 
 // `auto` is a legacy stored value now treated as `cloud`; `local` insists on the
 // user's own (private) worker. The choice is remembered in localStorage.
 export const useIdentifyEngine = (): UseIdentifyEngine => {
-  const MODE_STORAGE_KEY = 'verdure-identify-mode';
-
   const { t } = useNuxtApp().$i18n;
   const { online: aiOnline, refresh: checkWorker } = useAiWorker();
 
@@ -24,7 +11,7 @@ export const useIdentifyEngine = (): UseIdentifyEngine => {
 
   onMounted((): void => {
     try {
-      const saved = localStorage.getItem(MODE_STORAGE_KEY);
+      const saved = localStorage.getItem(IDENTIFY_MODE_STORAGE_KEY);
       if (saved === 'local') {
         mode.value = 'local';
       } else if (saved === 'auto' || saved === 'cloud') {
@@ -38,7 +25,7 @@ export const useIdentifyEngine = (): UseIdentifyEngine => {
   const setMode = (next: IdentifyMode): void => {
     mode.value = next;
     try {
-      localStorage.setItem(MODE_STORAGE_KEY, next);
+      localStorage.setItem(IDENTIFY_MODE_STORAGE_KEY, next);
     } catch {
       // The preference just won't persist across visits; not worth surfacing.
     }

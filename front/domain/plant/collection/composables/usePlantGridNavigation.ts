@@ -1,29 +1,4 @@
-import type { Ref } from 'vue';
-
-type Focusable = { focus: () => void };
-
-type GridNavigationOptions = {
-  plants: () => Plant[];
-  // True while a dialog is open — the hover shortcuts stay out of its way.
-  blocked: () => boolean;
-  onWater: (plant: Plant) => void;
-  onEdit: (plant: Plant) => void;
-  onDelete: (plant: Plant) => void;
-};
-
-type UsePlantGridNavigation = {
-  focusedIndex: Ref<number>;
-  setCard: (index: number, instance: unknown) => void;
-  onFocusin: (event: FocusEvent) => void;
-  onMouseover: (event: MouseEvent) => void;
-  onMouseleave: () => void;
-};
-
-const isFocusable = (instance: unknown): instance is Focusable =>
-  typeof instance === 'object' &&
-  instance !== null &&
-  'focus' in instance &&
-  typeof instance.focus === 'function';
+import { isFocusable } from '../utils/isFocusable';
 
 // Keyboard and hover navigation of the plant grid: arrows move the roving focus
 // by the visible column count, A/E/S act on the hovered (or focused) card.
