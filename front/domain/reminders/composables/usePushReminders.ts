@@ -1,31 +1,6 @@
-import type { ComputedRef, Ref } from 'vue';
 import type { PushSubscriptionInput } from '#gql';
-
-type UsePushReminders = {
-  // The browser exposes the Notification + Push APIs at all.
-  isSupported: ComputedRef<boolean>;
-  // The back has VAPID configured (a public key to subscribe with).
-  isConfigured: ComputedRef<boolean>;
-  // A push subscription exists for this device.
-  isSubscribed: Ref<boolean>;
-  permission: Ref<NotificationPermission>;
-  isBusy: Ref<boolean>;
-  // The current state has been read (public key + existing subscription).
-  isReady: Ref<boolean>;
-  // The last enable/disable failed for a reason other than a denied permission.
-  failed: Ref<boolean>;
-  refreshState: () => Promise<void>;
-  toggle: (enabled: boolean) => Promise<void>;
-};
-
-// The mutation handlers run only after their input is set; this makes that explicit
-// instead of sending an empty value.
-const inputOf = <T>(input: T | undefined): T => {
-  if (input === undefined) {
-    throw new Error('A reminders mutation ran before its input was set');
-  }
-  return input;
-};
+import type { UsePushReminders } from '../types/pushReminders.type';
+import { inputOf } from '../utils/inputOf';
 
 // Orchestrates watering reminders (subscribe state, permission, mutations); raw
 // service-worker/Push plumbing lives in usePushSubscription. Per-device state, in local refs.

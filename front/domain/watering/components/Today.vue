@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // When nothing is due, stays as a calm "all caught up" line rather than
 // vanishing, so the daily ritual always has a visible home.
-import type { PlantsDueQuery } from '#gql';
 import { plainBadgeClasses } from '~~/infrastructure/ui/utils/plainBadge';
 
 // The first cards are on screen at once (a phone shows two): they load now, the rest waits.
@@ -9,51 +8,8 @@ const EAGER_IMAGES = 4;
 
 const emit = defineEmits<{ watered: [] }>();
 
-const { data, status, refresh } = usePlantsDue();
-const due = computed((): PlantsDueQuery['plantsDue'] => data.value?.plantsDue ?? []);
-
-// The query is lazy (never immediate): kick off the first fetch by hand on mount.
-onMounted(async (): Promise<void> => {
-  await refresh();
-});
-
-// A parent-driven reload keeps current data in place while refetching, so
-// only the very first load (no data yet) shows the skeleton.
-type BandMode = 'loading' | 'due' | 'empty' | 'error';
-const mode = computed((): BandMode => {
-  if (status.value === 'error') return 'error';
-  if (due.value.length > 0) return 'due';
-  if (status.value === 'success') return 'empty';
-  return 'loading';
-});
-
-const wateringId = ref<string>();
-const actionFailed = ref(false);
-const waterId = ref('');
-const { execute: runWater, error: waterError } = useMutation(() =>
-  GqlWaterPlant({ input: { plantId: waterId.value } }),
-);
-
-const water = async (id: string): Promise<void> => {
-  actionFailed.value = false;
-  wateringId.value = id;
-  waterId.value = id;
-  // Optimistic: drop it from the band at once; it comes back if the call fails.
-  await useOptimisticUpdate(
-    data,
-    (current) =>
-      current === undefined
-        ? current
-        : { ...current, plantsDue: current.plantsDue.filter((plant) => plant.id !== id) },
-    { execute: runWater, error: waterError },
-  );
-  wateringId.value = undefined;
-  if (waterError.value) {
-    actionFailed.value = true;
-    return;
-  }
-  emit('watered');
-};
+const { data, due, mode, refresh } = useDueBand();
+const { wateringId, actionFailed, water } = useWaterDuePlant(data, () => emit('watered'));
 
 // The parent refreshes the band when the collection changes elsewhere (a save,
 // a delete, a watering from the main list).
