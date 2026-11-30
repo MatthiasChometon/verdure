@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import type { PlantQuery } from '#gql';
-
 defineI18nRoute({ paths: { fr: '/plante/[id]', en: '/plant/[id]' } });
 
 const route = useRoute();
 const localePath = useLocalePath();
-const { t, locale } = useNuxtApp().$i18n;
+const { t } = useNuxtApp().$i18n;
 
 const plantId = computed((): string => String(route.params.id));
 const backTo = computed((): string => localePath('/mes-plantes'));
@@ -13,28 +11,7 @@ const backTo = computed((): string => localePath('/mes-plantes'));
 const { isAuthReady, isLoggedIn } = useAuth();
 const { open: openAuthDialog } = useAuthDialog();
 
-const { data, status, refresh, error } = useQuery(
-  'plant-detail',
-  () => GqlPlant({ id: plantId.value, lang: locale.value }),
-  {
-    server: false,
-    watch: [plantId, locale],
-  },
-);
-
-const plant = computed((): PlantDetail | undefined => data.value?.plant ?? undefined);
-// `idle` is the instant between auth being ready and the first fetch starting: the skeleton must
-// already be there, or the page is empty for a frame and the footer jumps up then down (CLS).
-const isLoading = computed((): boolean => status.value === 'pending' || status.value === 'idle');
-const hasError = computed((): boolean => Boolean(error.value));
-// Loaded, allowed, but no such plant (deleted, or not the user's).
-const isMissing = computed((): boolean => status.value === 'success' && plant.value === undefined);
-
-// The query is lazy: fire the first load by hand (the watch only refires on a
-// later id change, e.g. navigating from one plant's page to another's).
-onMounted(async (): Promise<void> => {
-  await refresh();
-});
+const { plant, isLoading, hasError, isMissing, refresh } = usePlantDetail(plantId);
 
 useHead(
   computed(() => ({
@@ -42,25 +19,7 @@ useHead(
   })),
 );
 
-// Optimistic: mark the shared detail cache watered today, then reconcile from
-// the server; also refreshes the calendar's shared caches for the new drop.
-const { data: detailCache } = useNuxtData<PlantQuery>('plant-detail');
-const { execute: runWater, error: waterError } = useMutation(() =>
-  GqlWaterPlant({ input: { plantId: plantId.value } }),
-);
-
-const onWater = async (): Promise<void> => {
-  const today = useParisDay().todayIso();
-  const ok = await useOptimisticUpdate(
-    detailCache,
-    (current) =>
-      current?.plant ? { ...current, plant: { ...current.plant, lastWateredOn: today } } : current,
-    { execute: runWater, error: waterError },
-  );
-  if (ok) {
-    await Promise.all([refresh(), refreshNuxtData(['watering-events-plant', 'watering-plants'])]);
-  }
-};
+const onWater = useWaterFromDetail(plantId, refresh);
 </script>
 
 <template>
