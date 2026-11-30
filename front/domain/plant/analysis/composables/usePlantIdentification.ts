@@ -1,33 +1,6 @@
-import type { Ref } from 'vue';
 import { RecognitionStatus } from '#gql/default';
-import type { IdentifyMode } from './useIdentifyEngine';
-
-type IdentificationDeps = {
-  file: Ref<File | undefined>;
-  mode: Ref<IdentifyMode>;
-  aiOnline: Ref<boolean>;
-  checkWorker: () => Promise<void>;
-};
-
-// The failure reasons the back reports and the UI can act on (offer a personal
-// Pl@ntNet key, or the user's own PC). Anything else is a plain failure.
-const IDENTIFY_FAIL_REASONS = ['quota', 'limit', 'not-configured'] as const;
-export type IdentifyFailReason = (typeof IDENTIFY_FAIL_REASONS)[number];
-
-// The reason arrives as free text over the wire: narrow it to the known ones.
-const toFailReason = (value: string | null | undefined): IdentifyFailReason | undefined =>
-  IDENTIFY_FAIL_REASONS.find((reason): boolean => reason === value);
-
-type UsePlantIdentification = {
-  busy: Ref<boolean>;
-  identifyFailed: Ref<boolean>;
-  identifyReason: Ref<IdentifyFailReason | undefined>;
-  identifiedSpecies: Ref<string | undefined>;
-  resetIdentification: () => void;
-  identify: () => Promise<string | undefined>;
-};
-
-type PollResult = { species?: string | undefined; failReason?: IdentifyFailReason | undefined };
+import { IDENTIFY_MAX_SIDE, IDENTIFY_POLLING } from '../constants';
+import { toFailReason } from '../utils/toFailReason';
 
 // Cloud modes usually resolve before the enqueue call even returns; a local worker
 // takes a beat longer — poll either way. The failure reason lets the UI offer a way out.
@@ -37,13 +10,6 @@ export const usePlantIdentification = ({
   aiOnline,
   checkWorker,
 }: IdentificationDeps): UsePlantIdentification => {
-  const POLL_INTERVAL_MS = 800;
-  // Cover a cold worker start (ComfyUI + model load) — ~3 minutes.
-  const MAX_POLLS = 200;
-  // Downscaled hard: full-res photos (several MB/~12MP) are what make recognition
-  // slow and can exhaust an 8 GB GPU; 1024px is ample. The saved photo downscales separately.
-  const IDENTIFY_MAX_SIDE = 1024;
-
   const { pollUntilSettled } = usePolling();
 
   const busy = ref(false);
@@ -97,8 +63,8 @@ export const usePlantIdentification = ({
   const pollJob = async (jobId: string): Promise<PollResult> => {
     pollId.value = jobId;
     const settled = await pollUntilSettled(readJob, {
-      intervalMs: POLL_INTERVAL_MS,
-      maxPolls: MAX_POLLS,
+      intervalMs: IDENTIFY_POLLING.intervalMs,
+      maxPolls: IDENTIFY_POLLING.maxPolls,
     });
     return settled ?? {};
   };

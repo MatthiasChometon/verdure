@@ -1,7 +1,7 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
-import type { IdentifyMode } from './useIdentifyEngine';
+import type { IdentifyMode } from '../types/identification.type';
 import { useIdentifyEngine } from './useIdentifyEngine';
 
 const { useAiWorkerMock } = vi.hoisted(() => ({ useAiWorkerMock: vi.fn() }));
