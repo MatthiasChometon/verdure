@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { BugSeverity, BugStatus } from '#gql/default';
+import { BugStatus } from '#gql/default';
+import { formatParisDateTime } from '~~/infrastructure/i18n/utils/formatParisDateTime';
+import { severityColour } from '../utils/severityColour';
 
 defineI18nRoute({ paths: { fr: '/signalements', en: '/reports' } });
 
@@ -14,36 +16,8 @@ useHead({ meta: [{ name: 'robots', content: 'noindex' }] });
 const { reports, hasError, isLoading, actionFailed, reload, setStatus, setBlocked } =
   useBugReportsAdmin();
 
-const severityLabel = (severity: BugSeverity): string =>
-  ({
-    [BugSeverity.BLOCKING]: t('bugReport.blocking'),
-    [BugSeverity.ANNOYING]: t('bugReport.annoying'),
-    [BugSeverity.COSMETIC]: t('bugReport.cosmetic'),
-  })[severity];
-
-const statusLabel = (status: BugStatus): string =>
-  ({
-    [BugStatus.NEW]: t('bugReport.admin.statusNew'),
-    [BugStatus.FIXED]: t('bugReport.admin.statusFixed'),
-    [BugStatus.DISMISSED]: t('bugReport.admin.statusDismissed'),
-  })[status];
-
-const severityColour = (severity: BugSeverity): 'error' | 'warning' | 'neutral' =>
-  severity === BugSeverity.BLOCKING
-    ? 'error'
-    : severity === BugSeverity.ANNOYING
-      ? 'warning'
-      : 'neutral';
-
-const dateLabel = (iso: string): string =>
-  new Date(iso).toLocaleString(locale.value, {
-    // The day the admin means is the Paris one, wherever the browser is.
-    timeZone: 'Europe/Paris',
-    day: 'numeric',
-    month: 'long',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+const { severityLabel, statusLabel } = useBugLabels();
+const dateLabel = (iso: string): string => formatParisDateTime(iso, locale.value);
 </script>
 
 <template>

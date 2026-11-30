@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { ImprovementImportance, ImprovementStatus } from '#gql/default';
+import { ImprovementStatus } from '#gql/default';
+import { formatParisDateTime } from '~~/infrastructure/i18n/utils/formatParisDateTime';
+import { importanceColour, statusColour } from '../utils/improvementColours';
 
 defineI18nRoute({ paths: { fr: '/ameliorations', en: '/improvements' } });
 
@@ -12,44 +14,8 @@ useHead({ meta: [{ name: 'robots', content: 'noindex' }] });
 const { requests, hasError, isLoading, actionFailed, reload, setStatus } =
   useImprovementRequestsAdmin();
 
-const importanceLabel = (importance: ImprovementImportance): string =>
-  ({
-    [ImprovementImportance.NICE_TO_HAVE]: t('improvement.niceToHave'),
-    [ImprovementImportance.WOULD_HELP]: t('improvement.wouldHelp'),
-    [ImprovementImportance.IMPORTANT]: t('improvement.important'),
-  })[importance];
-
-const statusLabel = (status: ImprovementStatus): string =>
-  ({
-    [ImprovementStatus.NEW]: t('improvement.admin.statusNew'),
-    [ImprovementStatus.PLANNED]: t('improvement.admin.statusPlanned'),
-    [ImprovementStatus.DONE]: t('improvement.admin.statusDone'),
-    [ImprovementStatus.DECLINED]: t('improvement.admin.statusDeclined'),
-  })[status];
-
-const importanceColour = (importance: ImprovementImportance): 'primary' | 'info' | 'neutral' =>
-  importance === ImprovementImportance.IMPORTANT
-    ? 'primary'
-    : importance === ImprovementImportance.WOULD_HELP
-      ? 'info'
-      : 'neutral';
-
-const statusColour = (status: ImprovementStatus): 'primary' | 'success' | 'neutral' =>
-  status === ImprovementStatus.PLANNED
-    ? 'primary'
-    : status === ImprovementStatus.DONE
-      ? 'success'
-      : 'neutral';
-
-const dateLabel = (iso: string): string =>
-  new Date(iso).toLocaleString(locale.value, {
-    // The day the admin means is the Paris one, wherever the browser is.
-    timeZone: 'Europe/Paris',
-    day: 'numeric',
-    month: 'long',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+const { importanceLabel, statusLabel } = useImprovementLabels();
+const dateLabel = (iso: string): string => formatParisDateTime(iso, locale.value);
 </script>
 
 <template>
