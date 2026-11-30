@@ -17,73 +17,14 @@ const emit = defineEmits<{
   remove: [type: CareType];
 }>();
 
-const { t, locale } = useNuxtApp().$i18n;
-
 const isTracked = computed((): boolean => schedule !== undefined);
 
-const calendarReminder = computed((): RecurringReminder | undefined => {
-  const nextDueOn = schedule?.nextDueOn ?? undefined;
-  if (schedule === undefined || nextDueOn === undefined) {
-    return undefined;
-  }
-  return {
-    title: t('plant.care.calendarTitle', { type: meta.label(), name: plantName }),
-    description: t(
-      'plant.care.calendarDescription',
-      { days: schedule.intervalDays },
-      { plural: schedule.intervalDays },
-    ),
-    startDate: nextDueOn,
-    intervalDays: schedule.intervalDays,
-  };
-});
-
-const status = computed((): CareStatus | undefined =>
-  schedule === undefined ? undefined : useCareStatus(schedule),
+const { status, statusLabel, dotClass } = useCareRowStatus(() => schedule);
+const { calendarReminder, lastDoneLabel } = useCareRowDates(
+  () => plantName,
+  () => meta,
+  () => schedule,
 );
-
-// One literal key per level: the i18n scanner can only check static keys.
-const statusLabel = computed((): string => {
-  const current = status.value;
-  if (current === undefined) {
-    return '';
-  }
-  const named = { count: current.count };
-  const options = { plural: current.count };
-  switch (current.level) {
-    case 'never':
-      return t('plant.care.status.never', named, options);
-    case 'overdue':
-      return t('plant.care.status.overdue', named, options);
-    case 'dueToday':
-      return t('plant.care.status.dueToday', named, options);
-    case 'upcoming':
-      return t('plant.care.status.upcoming', named, options);
-  }
-});
-
-const dotClass = computed((): string => {
-  if (status.value === undefined) {
-    return '';
-  }
-  if (status.value.level === 'overdue') {
-    return 'bg-red-500';
-  }
-  if (status.value.level === 'dueToday') {
-    return 'bg-amber-400';
-  }
-  return 'bg-green-500';
-});
-
-// A calendar day, not an instant: formatted in UTC so the machine zone cannot shift it.
-const lastDoneLabel = computed((): string | undefined => {
-  const lastDoneOn = schedule?.lastDoneOn ?? undefined;
-  return lastDoneOn === undefined
-    ? undefined
-    : new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeZone: 'UTC' }).format(
-        new Date(`${lastDoneOn}T00:00:00Z`),
-      );
-});
 </script>
 
 <template>
