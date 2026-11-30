@@ -1,28 +1,4 @@
-type Text = () => string;
-
-type ActivateRequirement = { key: 'os' | 'gpu' | 'ram' | 'disk'; icon: string; label: Text };
-type ActivatePerk = {
-  key: 'private' | 'power' | 'smartSearch' | 'free';
-  icon: string;
-  title: Text;
-};
-type ActivateCapability = {
-  key: 'diagnosis' | 'search' | 'recognition';
-  icon: string;
-  title: Text;
-  desc: Text;
-};
-type ActivatePanel = { key: 'local' | 'connect' | 'anywhere'; title: Text; desc: Text };
-type ActivateStep = { number: number; title: Text };
-
-type UseActivateContent = {
-  folderUrl: string;
-  requirements: ActivateRequirement[];
-  perks: ActivatePerk[];
-  capabilities: ActivateCapability[];
-  panels: ActivatePanel[];
-  steps: ActivateStep[];
-};
+import type { UseActivateContent } from '../types/activateContent.type';
 
 // Every text is a function holding a literal i18n key, so the translation scanner can
 // check it (no key built at render time) and it follows the locale.

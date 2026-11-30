@@ -12,38 +12,9 @@ const MIN_LENGTH = 10;
 const message = ref('');
 const severity = ref<BugSeverity>(BugSeverity.ANNOYING);
 
-// An optional screenshot. A picture of the glitch is often worth more than the
-// paragraph describing it, so it is offered — never required.
-const screenshot = ref<File | undefined>();
-const previewUrl = ref<string | undefined>();
-let objectUrl: string | undefined;
-
-const clearPreview = (): void => {
-  if (objectUrl !== undefined) {
-    URL.revokeObjectURL(objectUrl);
-    objectUrl = undefined;
-  }
-  previewUrl.value = undefined;
-};
-
+const { screenshot, previewUrl, pick, remove: removeScreenshot } = useScreenshot();
 const fileInput = useTemplateRef<HTMLInputElement>('fileInput');
-
-const pickScreenshot = (): void => {
-  const selected = fileInput.value?.files?.[0];
-  clearPreview();
-  screenshot.value = selected;
-  if (selected !== undefined) {
-    objectUrl = URL.createObjectURL(selected);
-    previewUrl.value = objectUrl;
-  }
-};
-
-const removeScreenshot = (): void => {
-  clearPreview();
-  screenshot.value = undefined;
-};
-
-onBeforeUnmount(clearPreview);
+const pickScreenshot = (): void => pick(fileInput.value?.files?.[0]);
 
 const severities = computed((): { value: BugSeverity; label: string; icon: string }[] => [
   { value: BugSeverity.BLOCKING, label: t('bugReport.blocking'), icon: 'i-lucide-octagon-x' },

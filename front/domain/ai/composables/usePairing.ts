@@ -1,21 +1,4 @@
-import type { PendingPairingQuery } from '#gql';
-
-type PairingOutcome = 'approved' | 'denied';
-type PairingRequest = NonNullable<PendingPairingQuery['pendingPairing']>;
-type QueryStatus = 'idle' | 'pending' | 'success' | 'error';
-
-type UsePairing = {
-  code: ComputedRef<string>;
-  device: ComputedRef<PairingRequest | undefined>;
-  queryStatus: Ref<QueryStatus>;
-  outcome: Ref<PairingOutcome | undefined>;
-  approving: ComputedRef<boolean>;
-  approveError: Ref<unknown>;
-  denyError: Ref<unknown>;
-  approve: () => Promise<void>;
-  deny: () => Promise<void>;
-  retryLookup: () => Promise<void>;
-};
+import type { PairingOutcome, PairingRequest, UsePairing } from '../types/pairing.type';
 
 export const usePairing = (): UsePairing => {
   const route = useRoute();
