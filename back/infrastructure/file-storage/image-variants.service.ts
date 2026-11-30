@@ -1,15 +1,10 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { loadSharp } from '../image-processing/sharp';
+import { MAX_INPUT_PIXELS, WEBP, WEBP_QUALITY } from './constants';
 import { VariantWidth, variantKey } from './image-variants';
+import { isMissingObject } from './missing-object';
 import { FileStorageService } from './service';
-
-const WEBP = 'image/webp';
-const WEBP_QUALITY = 78;
-// A shared host has little memory: refuse to decode a picture bigger than 40 megapixels (a
-// decompression bomb, or a very large panorama) and read the pixels row by row.
-const MAX_INPUT_PIXELS = 40_000_000;
-
-type Variant = { body: Uint8Array; contentType: string };
+import type { Variant } from './type';
 
 // Reads a resized copy of an image from the storage, making and storing it the first time it is
 // asked for (lazy backfill: existing uploads need no migration). If the file cannot be decoded
@@ -96,8 +91,3 @@ export class ImageVariants {
     }
   }
 }
-
-// The S3 driver lets the SDK's "no such key" error through; both drivers mean "not stored".
-const isMissingObject = (error: unknown): boolean =>
-  error instanceof Error &&
-  (error.name === 'NoSuchKey' || error.name === 'NotFound');

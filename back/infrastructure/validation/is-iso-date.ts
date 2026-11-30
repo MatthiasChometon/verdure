@@ -5,8 +5,7 @@ import {
   ValidatorConstraint,
   ValidatorConstraintInterface,
 } from 'class-validator';
-
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+import { ISO_DATE } from './constants';
 
 // We exchange dates as ISO strings (YYYY-MM-DD) on the wire, so this constraint
 // is reused across every input that carries a calendar date.

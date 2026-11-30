@@ -7,3 +7,6 @@ export const RETRYABLE_STATUSES = new Set([408, 429]);
 
 export const UNAVAILABLE_MESSAGE =
   'Google could not be reached. Try again in a moment.';
+
+// Google answers in well under a second; waiting longer only ties up a request.
+export const GOOGLE_TIMEOUT_MS = 5000;
