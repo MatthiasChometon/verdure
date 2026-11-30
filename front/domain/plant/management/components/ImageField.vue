@@ -10,36 +10,13 @@ const { mode, effectiveEngine, modeItems, aiOnline, checkWorker } = useIdentifyE
 const { busy, identifyFailed, identifyReason, identifiedSpecies, resetIdentification, identify } =
   usePlantIdentification({ file, mode, aiOnline, checkWorker });
 
-// One static message per actionable failure reason (never a key held in a variable).
-const { t } = useNuxtApp().$i18n;
-const identifyReasonMessage = computed((): string | undefined => {
-  switch (identifyReason.value) {
-    case 'limit':
-      return t('plant.form.identifyLimit');
-    case 'not-configured':
-      return t('plant.form.identifyNotConfigured');
-    case 'quota':
-      return t('plant.form.identifyQuota');
-    case undefined:
-      return undefined;
-  }
-});
+const identifyReasonMessage = useIdentifyReasonMessage(identifyReason);
 
 const fileInput = useTemplateRef<HTMLInputElement>('fileInput');
-const objectUrl = ref<string>();
-const previewUrl = ref(initialUrl);
+const { previewUrl, select } = useImagePreview(file, initialUrl);
 
 const onFileChange = (): void => {
-  const selected = fileInput.value?.files?.[0];
-  file.value = selected;
-  if (objectUrl.value !== undefined) {
-    URL.revokeObjectURL(objectUrl.value);
-    objectUrl.value = undefined;
-  }
-  if (selected !== undefined) {
-    objectUrl.value = URL.createObjectURL(selected);
-    previewUrl.value = objectUrl.value;
-  }
+  select(fileInput.value?.files?.[0]);
   // A new photo invalidates the previous identification result.
   resetIdentification();
 };
@@ -50,12 +27,6 @@ const onIdentify = async (): Promise<void> => {
     emit('identified', species);
   }
 };
-
-onBeforeUnmount((): void => {
-  if (objectUrl.value !== undefined) {
-    URL.revokeObjectURL(objectUrl.value);
-  }
-});
 </script>
 
 <template>

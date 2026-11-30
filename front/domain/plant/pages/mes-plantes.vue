@@ -2,7 +2,7 @@
 defineI18nRoute({ paths: { fr: '/mes-plantes', en: '/my-plants' } });
 
 const { isAuthReady, isLoggedIn } = useAuth();
-const { isOpen: isAuthDialogOpen, open: openAuthDialog } = useAuthDialog();
+const { open: openAuthDialog } = useAuthDialog();
 
 const {
   search,
@@ -27,57 +27,17 @@ const {
   waterFromList,
 } = usePlantCollection();
 
-const isFormOpen = ref(false);
-const editingPlant = ref<Plant>();
+const { isFormOpen, editingPlant, deletingPlant, openCreate, openEdit } = usePlantDialogs();
 
-const openCreate = (): void => {
-  editingPlant.value = undefined;
-  isFormOpen.value = true;
-};
+const { onSaved, onDeleted } = usePlantListSync({ plants, page, refresh, refreshFacets });
 
-const openEdit = (plant: Plant): void => {
-  editingPlant.value = plant;
-  isFormOpen.value = true;
-};
-
-const onSaved = async (): Promise<void> => {
-  await Promise.all([refresh(), refreshFacets()]);
-};
-
-const deletingPlant = ref<Plant>();
-
-const onDeleted = async (): Promise<void> => {
-  const facetsRefreshed = refreshFacets();
-  // The row is already gone (optimistic removal). If that emptied a later page,
-  // step back one; otherwise reconcile the current page with the server.
-  if (plants.value.length === 0 && page.value > 1) {
-    page.value -= 1;
-  } else {
-    await refresh();
-  }
-  await facetsRefreshed;
-};
-
-const isHelpOpen = ref(false);
 const toolbar = useTemplateRef<{ focusSearch: () => void }>('toolbar');
 
-// A dialog is open — hover/page shortcuts should stay out of its way.
-const isBlocked = computed(
-  (): boolean =>
-    !isLoggedIn.value ||
-    isFormOpen.value ||
-    deletingPlant.value !== undefined ||
-    isAuthDialogOpen.value ||
-    isHelpOpen.value,
-);
-
-usePlantShortcuts({
+const { isHelpOpen, isBlocked } = usePlantPageShortcuts({
   create: openCreate,
-  search: (): void => toolbar.value?.focusSearch(),
-  help: (): void => {
-    isHelpOpen.value = true;
-  },
-  blocked: (): boolean => isBlocked.value,
+  focusSearch: (): void => toolbar.value?.focusSearch(),
+  isFormOpen,
+  deletingPlant,
 });
 </script>
 
