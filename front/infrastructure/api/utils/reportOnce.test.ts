@@ -1,6 +1,7 @@
 import { createFetch } from 'ofetch';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApiInterceptors } from './apiInterceptors';
+import { TRANSIENT_STATUS_CODES } from '../constants';
 
 // The real chain: ofetch calls the interceptor, throws its own error, and the
 // code that caught it reports it too, as the components do.

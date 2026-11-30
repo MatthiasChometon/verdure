@@ -1,19 +1,6 @@
+import type { SessionExpiryContext } from '../types/session-expiry.type';
 import { safeRedirectPath } from './safeRedirectPath';
-
-export type SessionExpiryContext = {
-  /** Whether somebody was signed in on this page until now. */
-  hasSession: () => boolean;
-  /** Forgets the signed-in user, so every screen shows the signed-out state. */
-  clearSession: () => void | Promise<void>;
-  /** The localized sign-in page. */
-  signInPath: () => string;
-  /** Where the reader is. */
-  currentPath: () => string;
-  navigate: (target: string | { path: string; query: { redirect: string } }) => Promise<unknown>;
-};
-
-const withoutTrailingSlash = (path: string): string =>
-  path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
+import { withoutTrailingSlash } from './withoutTrailingSlash';
 
 // What the site does when the server says the session ended: forget the user
 // and send them to sign in, bringing them back to where they were. A 401 for

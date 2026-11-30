@@ -3,9 +3,14 @@
 // another deployable with no shared package, and a package for ~20 lines would
 // cost more than the copy.
 
-// What a server answers when it is overloaded or asks to come back later, and
-// nothing else: a 500 is a bug that will answer the same again, a 4xx a refusal.
-export const TRANSIENT_STATUS_CODES: readonly number[] = [408, 429, 502, 503, 504];
+import {
+  API_RETRY_BACKOFF,
+  MAX_RETRY_AFTER_MS,
+  POLL_JITTER,
+  TRANSIENT_STATUS_CODES,
+} from '../constants';
+import type { BackoffOptions } from '../types/backoff.type';
+
 const TRANSIENT_STATUSES: ReadonlySet<number> = new Set(TRANSIENT_STATUS_CODES);
 
 export const isTransientStatus = (status: number): boolean => TRANSIENT_STATUSES.has(status);
@@ -26,8 +31,6 @@ export const retryAfterMs = (
 // A server that says when to come back is obeyed, within a ceiling so a bogus
 // header cannot park the tab; otherwise a short jittered wait. `retryAfter` is
 // the raw `Retry-After` header of the failed answer, if any.
-const MAX_RETRY_AFTER_MS = 10_000;
-
 export const apiRetryDelay = (
   retryAfter: string | null,
   random: () => number = Math.random,
@@ -35,14 +38,8 @@ export const apiRetryDelay = (
 ): number => {
   const requested = retryAfterMs(retryAfter, now);
   return requested === undefined
-    ? backoffDelay(0, { baseDelayMs: 600, maxDelayMs: 2000, random })
+    ? backoffDelay(0, { ...API_RETRY_BACKOFF, random })
     : Math.min(requested, MAX_RETRY_AFTER_MS);
-};
-
-export type BackoffOptions = {
-  baseDelayMs: number;
-  maxDelayMs: number;
-  random: () => number;
 };
 
 // Full jitter: anywhere between nothing and the exponential ceiling, so callers
@@ -56,4 +53,4 @@ export const backoffDelay = (
 // a fifth, so several browsers started together drift apart instead of asking
 // the API in the same second. Full jitter would halve the polling rate.
 export const jitteredInterval = (intervalMs: number, random: () => number = Math.random): number =>
-  Math.round(intervalMs * (0.8 + random() * 0.4));
+  Math.round(intervalMs * (POLL_JITTER.floor + random() * POLL_JITTER.spread));

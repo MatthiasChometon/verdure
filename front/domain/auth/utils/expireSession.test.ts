@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createSessionExpiry, type SessionExpiryContext } from './expireSession';
+import type { SessionExpiryContext } from '../types/session-expiry.type';
+import { createSessionExpiry } from './expireSession';
 
 const setup = (
   overrides: Partial<SessionExpiryContext> = {},

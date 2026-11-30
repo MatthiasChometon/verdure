@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import type { PlainButtonColor, PlainButtonSize, PlainButtonVariant } from '../utils/plainButton';
+import type {
+  PlainButtonColor,
+  PlainButtonSize,
+  PlainButtonVariant,
+} from '../types/plain-button.type';
 import { plainButtonClasses } from '../utils/plainButton';
 
 // A button that looks like Nuxt UI's `UButton` (same classes, checked against its theme) without
