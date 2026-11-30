@@ -1,7 +1,8 @@
 import theme from '#build/ui/button';
 import { tv } from '#ui/utils/tv';
 import { describe, expect, it } from 'vitest';
-import { plainButtonClasses, plainButtonLooks, type PlainButtonSize } from './plainButton';
+import type { PlainButtonSize } from '../types/plain-button.type';
+import { plainButtonClasses, plainButtonLooks } from './plainButton';
 
 const classSet = (classes: string): string[] => classes.split(/\s+/).filter(Boolean).sort();
 

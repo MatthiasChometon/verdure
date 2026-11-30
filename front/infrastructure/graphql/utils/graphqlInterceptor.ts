@@ -1,4 +1,4 @@
-import type { FailureHandlers } from '../../api/utils/apiInterceptors';
+import type { FailureHandlers } from '../../api/types/failure-handlers.type';
 
 // What nuxt-graphql-client hands its error handler, and then throws as is.
 export type GraphqlFailure = {

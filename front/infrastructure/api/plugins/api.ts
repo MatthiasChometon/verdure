@@ -1,3 +1,5 @@
+import { TRANSIENT_STATUS_CODES } from '../constants';
+
 type ApiClient = ReturnType<typeof $fetch.create>;
 
 declare module '#app' {

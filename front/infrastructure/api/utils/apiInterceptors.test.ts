@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createApiInterceptors, pathOf } from './apiInterceptors';
+import { createApiInterceptors } from './apiInterceptors';
+import { pathOf } from './pathOf';
 
 const setup = (): ReturnType<typeof createApiInterceptors> & {
   expireSession: ReturnType<typeof vi.fn>;
